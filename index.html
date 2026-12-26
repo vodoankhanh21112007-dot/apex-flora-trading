@@ -253,11 +253,11 @@
       </div>
     </header>
 
-    <!-- Clear 5-Tab Switcher with Dedicated Khu Vườn & TradingView Tabs -->
+    <!-- Clear 5-Tab Switcher with Dedicated Khu Vườn & Lịch Kinh Tế Tabs -->
     <nav class="card rounded-xl p-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5" role="tablist">
       <button class="tab-pill active text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="daily" role="tab">Journal 7 Bước</button>
       <button id="nav-garden-btn" class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="garden" role="tab">🌱 Khu Vườn (0/100)</button>
-      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="tv" role="tab">📈 TradingView</button>
+      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="econ" role="tab">📅 Lịch Kinh Tế</button>
       <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="learn" role="tab">Bài Học &amp; TA</button>
       <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer col-span-2 sm:col-span-1" data-tab="stats" role="tab">Sổ Backtest</button>
     </nav>
@@ -2583,7 +2583,9 @@
             }) : def.strategies,
             backtests: Array.isArray(p.backtests) ? p.backtests : [],
             journal: Array.isArray(p.journal) ? p.journal : [],
-            claimedAchievements: Array.isArray(p.claimedAchievements) ? p.claimedAchievements : []
+            claimedAchievements: Array.isArray(p.claimedAchievements) ? p.claimedAchievements : [],
+            customEconEvents: Array.isArray(p.customEconEvents) ? p.customEconEvents : [],
+            econActuals: (p.econActuals && typeof p.econActuals === 'object') ? p.econActuals : {}
           };
         } catch (err) { return createDefaultState(); }
       }
@@ -2604,11 +2606,9 @@
 
       let draftBt = { asset: 'BTC', tradeDate: '', strategyId: 'S4', entry: '', sl: '', exit: '', note: '' };
       let draftJr = { asset: 'BTC', strategyId: 'S4', entry: '', sl: '', exit: '', review: '' };
-      let tvSymbol = 'BINANCE:BTCUSDT.P';
-      let tvInterval = '15';
-      let tvTall = false;
-      let tvShowQuickBt = true;
-      let tvLogKind = 'bt'; // 'bt' | 'jr'
+      let econImpactFilter = 'ALL'; // 'ALL' | 'HIGH' | 'MED'
+      let econAssetFilter = 'ALL';  // 'ALL' | 'CRYPTO' | 'XAUUSD'
+      let expandedEconId = 'ec-fomc-min-dec30';
 
       function getTodayJournal() {
         const k = todayKey();
@@ -2979,6 +2979,126 @@
         return `<div class="space-y-4">${stepperHtml}${cardHtml}</div>`;
       }
 
+      const JOURNAL_ENGLISH_GUIDES = {
+        1: {
+          title: 'Morning Thoughts (Opinion vs Facts)',
+          lines: [
+            { label: 'Opinion', text: '"I feel well-rested and calm today. BTC looks heavy under resistance and may sweep Asian lows before the NY open."' },
+            { label: 'Facts', text: '"Fed kept a hawkish stance at 4.00%–4.25%. Core PCE stayed sticky at 3.4% YoY. Red-folder FOMC Minutes drop tonight — expect thinner liquidity."' }
+          ],
+          vocab: [
+            ['hawkish', 'Diều hâu (nghiêng về giữ/tăng lãi suất để chống lạm phát)'],
+            ['sticky inflation', 'Lạm phát dai dẳng, khó giảm về mục tiêu 2%'],
+            ['liquidity sweep', 'Cú quét thanh khoản / quét stop-loss hai đầu'],
+            ['YoY (Year-over-Year)', 'So với cùng kỳ năm trước (dùng cho CPI, PCE, GDP)']
+          ]
+        },
+        2: {
+          title: 'Daily Programming (Mantra & Discipline)',
+          lines: [
+            { label: 'Risk Mantra', text: '"Capital preservation comes first. Never risk more than 1% per trade — surviving a drawdown keeps me in the game."' },
+            { label: 'Affirmation', text: '"I only execute A+ setups with clear invalidation. No FOMO, no chasing green candles, and zero revenge trading."' }
+          ],
+          vocab: [
+            ['capital preservation', 'Bảo toàn vốn (ưu tiên sống sót trước khi kiếm lời)'],
+            ['drawdown', 'Mức sụt giảm tài khoản tính từ đỉnh gần nhất'],
+            ['invalidation', 'Mốc giá phá vỡ kịch bản — điểm bắt buộc phải cắt lỗ'],
+            ['revenge trading', 'Vào lệnh gỡ gạc theo cảm xúc ngay sau khi thua']
+          ]
+        },
+        3: {
+          title: 'Morning Market Analysis (Macro + Levels)',
+          lines: [
+            { label: 'Market Context', text: '"4H structure is ranging. Key levels marked: PDH, PDL, and weekly POC. DXY is firm and US 10Y Treasury yields are rising, capping risk-on assets."' },
+            { label: 'Trade Plan', text: '"Watchlist: BTC, ETH, XAUUSD. Wait for a deviation above VAH and short back toward POC if funding stays elevated."' }
+          ],
+          vocab: [
+            ['DXY (US Dollar Index)', 'Chỉ số sức mạnh đồng USD so với rổ 6 tiền tệ lớn'],
+            ['Treasury yields', 'Lợi suất trái phiếu chính phủ Mỹ (tăng thường đè giá Crypto & Vàng)'],
+            ['risk-on assets', 'Tài sản rủi ro (Crypto, cổ phiếu công nghệ) — tăng khi tiền rẻ'],
+            ['deviation', 'Phá vỡ giả ra ngoài biên độ range rồi chui ngược vào trong']
+          ]
+        },
+        4: {
+          title: 'Market Narrative & Catalysts',
+          lines: [
+            { label: 'Primary Narrative', text: '"Higher-for-longer rates after the 25 bps hike weigh on altcoins, while gold (XAUUSD) attracts safe-haven demand amid macro uncertainty."' },
+            { label: "What's Changed", text: '"Open interest flushed out overnight and perp funding cooled down — positioning is less crowded on the long side."' }
+          ],
+          vocab: [
+            ['basis points (bps)', 'Điểm cơ bản: 25 bps = 0.25%, 50 bps = 0.50% lãi suất'],
+            ['higher-for-longer', 'Chính sách giữ lãi suất ở mức cao trong thời gian dài'],
+            ['safe-haven', 'Tài sản trú ẩn an toàn (thường là Vàng XAUUSD, USD, Trái phiếu)'],
+            ['open interest (OI)', 'Tổng giá trị hợp đồng Futures đang mở trên thị trường']
+          ]
+        },
+        5: {
+          title: 'Trade Execution & Backtest Note',
+          lines: [
+            { label: 'Execution Log', text: '"Long BTC at 92,400 after a stop hunt below PDL and M5 market structure break (MSB). Tight SL under the sweep low; scaled out at +2.5R near VAH."' },
+            { label: 'No-Trade Log', text: '"Stayed flat today — price chopped inside value area with poor risk-to-reward ahead of US CPI release."' }
+          ],
+          vocab: [
+            ['stop hunt', 'Cú quét SL các lệnh đặt ngay dưới đáy / trên đỉnh cũ'],
+            ['risk-to-reward (R:R)', 'Tỷ lệ rủi ro trên lợi nhuận (VD: 1:2.5 = 2.5R)'],
+            ['scale out', 'Chốt lời từng phần tại các mốc kháng cự quan trọng'],
+            ['stay flat', 'Đứng ngoài không giữ vị thế (giữ 100% tiền mặt/USDT)']
+          ]
+        },
+        6: {
+          title: 'End of Day Review (Recap & Lessons)',
+          lines: [
+            { label: 'Trade Recap', text: '"Price whipsawed on red-folder USD data. I waited 15 minutes for spreads to normalize before looking for a clean pullback."' },
+            { label: 'Lesson Learned', text: '"Sitting in cash during choppy, news-driven volatility is a disciplined edge — never force trades before major macro prints."' }
+          ],
+          vocab: [
+            ['whipsaw', 'Biến động giật mạnh 2 chiều trong vài phút (dễ quét SL cả 2 phe)'],
+            ['red-folder news', 'Tin đỏ tác động mạnh (High Impact) trên lịch ForexFactory'],
+            ['choppy market', 'Thị trường đi ngang giằng co, nhiễu tín hiệu, dễ dính SL liên tục'],
+            ['macro prints', 'Các số liệu kinh tế vĩ mô vừa công bố (CPI, NFP, PCE, PMI)']
+          ]
+        },
+        7: {
+          title: 'POWER Reflection & Psychology',
+          lines: [
+            { label: 'Why Powerful', text: '"POWER 8/10. I felt composed and in control because I respected my daily loss limit and let price come to my level with conviction."' },
+            { label: 'Pattern to Repeat', text: '"Checking the economic calendar and writing facts before the NY session stops me from impulsive entries."' }
+          ],
+          vocab: [
+            ['conviction', 'Niềm tin có cơ sở dựa trên dữ liệu & backtest (không phải đoán mò)'],
+            ['edge', 'Lợi thế thống kê giúp kiếm tiền bền vững qua nhiều lệnh'],
+            ['daily loss limit', 'Ngưỡng lỗ tối đa trong ngày (chạm là dừng giao dịch)'],
+            ['impulsive entry', 'Vào lệnh bốc đồng theo cảm xúc, không nằm trong kế hoạch']
+          ]
+        }
+      };
+
+      function renderJournalEnglishExample(stepNum) {
+        const g = JOURNAL_ENGLISH_GUIDES[stepNum];
+        if (!g) return '';
+        return `
+          <div class="rounded-xl p-3.5 sm:p-4 space-y-2.5 text-xs" style="background-color: color-mix(in srgb, var(--primary) 6%, var(--bg-soft)); border: 1px dashed color-mix(in srgb, var(--primary) 40%, var(--border));">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold uppercase tracking-wide" style="color: var(--primary);">🇬🇧 Ví dụ Tiếng Anh · ${esc(g.title)}</span>
+              <span class="text-[11px] text-[var(--muted-foreground)]">Đọc mỗi ngày để nhớ từ vựng kinh tế &amp; trading</span>
+            </div>
+            <div class="space-y-1.5 leading-relaxed">
+              ${g.lines.map(item => `
+                <div><strong class="font-mono text-[11px] px-1.5 py-0.5 rounded card mr-1">${esc(item.label)}:</strong> <span class="italic text-[var(--foreground)]">${esc(item.text)}</span></div>
+              `).join('')}
+            </div>
+            <div class="pt-2 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${g.vocab.map(([term, meaning]) => `
+                <div class="card rounded-lg px-2.5 py-1.5">
+                  <span class="font-mono font-bold" style="color: var(--primary);">${esc(term)}</span>
+                  <span class="text-[var(--muted-foreground)]"> — ${esc(meaning)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
       function renderStep1Thoughts(dj) {
         return `
           <section class="card rounded-2xl p-5 sm:p-6 space-y-4">
@@ -2989,8 +3109,9 @@
             </div>
             <div class="space-y-3.5">
               <div><label class="block text-sm font-semibold mb-1.5">1. Opinion — Cảm nhận / Góc nhìn cá nhân</label><textarea id="s1-opinion" rows="2" class="input-clean" placeholder="VD: Hôm nay ngủ đủ, tỉnh táo. Cảm giác BTC sắp quét thanh khoản...">${esc(dj.opinion)}</textarea></div>
-              <div><label class="block text-sm font-semibold mb-1.5">2. Facts — Sự kiện đêm qua &amp; Lịch tin kinh tế</label><textarea id="s1-facts" rows="2" class="input-clean" placeholder="VD: Đêm qua BTC giữ vùng 92k. Hôm nay 19h30 có tin CPI Mỹ (hoặc không có tin đỏ).">${esc(dj.facts)}</textarea></div>
+              <div><label class="block text-sm font-semibold mb-1.5">2. Facts — Sự kiện đêm qua &amp; Lịch tin kinh tế</label><textarea id="s1-facts" rows="2" class="input-clean" placeholder="VD: Đêm qua BTC giữ vùng 92k. Hôm nay 20h30 có tin CPI Mỹ (hoặc không có tin đỏ).">${esc(dj.facts)}</textarea></div>
             </div>
+            ${renderJournalEnglishExample(1)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">${dj.steps.s1 ? '✓ Đã hoàn thành Bước 1.' : 'Điền ngắn gọn 2 ý trên để mở khóa Bước 2.'}</span>
               <button id="btn-s1-next" type="button" class="btn-primary text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s1 ? 'Cập nhật &amp; Sang Bước 2 →' : 'Xong Bước 1 → Mở Bước 2'}</button>
@@ -3027,6 +3148,7 @@
                 </div>
               </label>
             </div>
+            ${renderJournalEnglishExample(2)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">${bothChecked ? '✓ Đã xác nhận đủ 2 cam kết.' : 'Tick đủ cả 2 ô trên để mở khóa Bước 3.'}</span>
               <button id="btn-s2-next" type="button" class="${bothChecked ? 'btn-primary' : 'btn-secondary opacity-60'} text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s2 ? 'Sang Bước 3 →' : bothChecked ? 'Cam kết &amp; Mở Bước 3 →' : 'Tick đủ 2 ô để mở 🔒'}</button>
@@ -3040,7 +3162,7 @@
         const checks = [
           { k: 'htf', label: 'Đã xem khung lớn (1D / 4H / 1H) để chốt cấu trúc & xu hướng chính' },
           { k: 'levels', label: 'Đã vẽ các mốc quan trọng (VAH / POC / VAL, PDH / PDL, hỗ trợ kháng cự)' },
-          { k: 'data', label: 'Đã kiểm tra dữ liệu Crypto (Open Interest, Funding Rate, CVD)' },
+          { k: 'data', label: 'Đã kiểm tra dữ liệu Crypto (Open Interest, Funding Rate, CVD) & Lịch Kinh Tế' },
           { k: 'indicators', label: 'Đã xem chỉ báo cá nhân (VWAP, EMA, Volume Profile, Screener chọn coin)' }
         ];
         const doneChecks = checks.filter(c => dj.checklist[c.k]).length;
@@ -3063,6 +3185,7 @@
               <div><label class="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Watchlist hôm nay (tối đa 3 coin)</label><input id="s3-watch" type="text" class="input-clean" value="${esc(dj.watchlist)}" maxlength="80" /></div>
               <div><label class="block text-xs font-semibold text-[var(--muted-foreground)] mb-1">Kịch bản chính chờ đợi</label><input id="s3-note" type="text" class="input-clean" value="${esc(dj.analysisNote)}" placeholder="VD: Chờ lệch VAH quay lại để Short về POC" maxlength="180" /></div>
             </div>
+            ${renderJournalEnglishExample(3)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">${doneChecks >= 3 ? '✓ Checklist phân tích đã sẵn sàng.' : 'Tick ít nhất 3/4 mục phân tích để mở Bước 4.'}</span>
               <button id="btn-s3-next" type="button" class="${doneChecks >= 3 ? 'btn-primary' : 'btn-secondary opacity-60'} text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s3 ? 'Cập nhật &amp; Sang Bước 4 →' : doneChecks >= 3 ? 'Xong Phân Tích → Mở Bước 4' : 'Cần tick ít nhất 3/4 mục 🔒'}</button>
@@ -3093,6 +3216,7 @@
                 <button id="btn-s4-open-reader" type="button" data-open-full-lesson="${nextLesson.id}" class="btn-secondary text-xs font-semibold px-3.5 py-2 rounded-lg shrink-0 cursor-pointer">Mở đọc bài chi tiết →</button>
               </div>
             ` : ''}
+            ${renderJournalEnglishExample(4)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">${dj.steps.s4 ? '✓ Đã xong quy trình Sáng!' : 'Hoàn thành Bước 4 để mở Bước 5.'}</span>
               <button id="btn-s4-next" type="button" class="btn-primary text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s4 ? 'Cập nhật &amp; Sang Bước 5 →' : 'Xong Chuẩn Bị Sáng → Mở Bước 5'}</button>
@@ -3176,6 +3300,7 @@
                 </div>
               </div>
             `}
+            ${renderJournalEnglishExample(5)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">${readyUnlock ? '✓ Đã đủ điều kiện thực hành hôm nay!' : `Cần thêm ${Math.max(0, DAILY_BT_GOAL - dj.btCountToday)} Backtest (hoặc 1 Real Trade / No-Trade Day).`}</span>
               <button id="btn-s5-next" type="button" class="${readyUnlock ? 'btn-primary' : 'btn-secondary opacity-60'} text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s5 ? 'Sang Bước 6 →' : readyUnlock ? 'Xong Bước 5 → Mở Bước 6' : 'Hoàn thành thực hành để mở 🔒'}</button>
@@ -3203,6 +3328,7 @@
               <div><label class="block text-sm font-semibold mb-1">3. Trade Recap</label><textarea id="s6-recap" rows="2" class="input-clean" placeholder="Tóm tắt ngắn phiên hôm nay...">${esc(dj.eodRecap)}</textarea></div>
               <div><label class="block text-sm font-semibold mb-1">4. Wins &amp; Lessons Learned</label><textarea id="s6-lessons" rows="2" class="input-clean" placeholder="Điểm làm tốt & bài học rút ra...">${esc(dj.eodLessons)}</textarea></div>
             </div>
+            ${renderJournalEnglishExample(6)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">Hoàn thành Bước 6 để mở Bước 7: POWER Update!</span>
               <button id="btn-s6-next" type="button" class="btn-primary text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s6 ? 'Cập nhật &amp; Sang Bước 7 →' : 'Xong Review → Mở Bước 7'}</button>
@@ -3226,6 +3352,7 @@
               <div><label class="block text-sm font-semibold mb-1">2. Hôm nay bạn có cảm thấy POWERFUL không? Tại sao có / Tại sao không?</label><textarea id="s7-why" rows="2" class="input-clean" placeholder="VD: Có, vì hôm nay giữ đúng kỷ luật và tập trung tốt...">${esc(dj.powerWhy)}</textarea></div>
               <div><label class="block text-sm font-semibold mb-1">3. Pattern tâm lý bản thân nhận ra hôm nay</label><input id="s7-pattern" type="text" class="input-clean" value="${esc(dj.powerPattern)}" placeholder="VD: Khi ngủ đủ giấc thì đọc chart rất bình tĩnh..." maxlength="200" /></div>
             </div>
+            ${renderJournalEnglishExample(7)}
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
               <span class="text-xs text-[var(--muted-foreground)]">Chốt Bước 7 để lưu trọn ngày vào Nhật Ký &amp; nhận thưởng Leo Rank!</span>
               <button id="btn-s7-finish" type="button" class="btn-primary text-sm font-semibold px-5 py-2.5 rounded-xl cursor-pointer">${dj.steps.s7 ? 'Cập nhật POWER' : 'Chốt Ngày &amp; Nhận +50 💧 ★'}</button>
@@ -3483,62 +3610,493 @@
       }
 
       // =========================================================================
-      // 9. TAB 4: SỔ BACKTEST, REAL TRADE, NHẬT KÝ NGÀY & TAB TRADINGVIEW
+      // 9. TAB 3: LỊCH KINH TẾ (FOREXFACTORY STYLE · CRYPTO & XAUUSD) & TAB 5: SỔ BACKTEST
       // =========================================================================
-      const TV_PRESET_PAIRS = [
-        { coin: 'BTC', sym: 'BINANCE:BTCUSDT.P' },
-        { coin: 'ETH', sym: 'BINANCE:ETHUSDT.P' },
-        { coin: 'SOL', sym: 'BINANCE:SOLUSDT.P' },
-        { coin: 'BNB', sym: 'BINANCE:BNBUSDT.P' },
-        { coin: 'SUI', sym: 'BINANCE:SUIUSDT.P' },
-        { coin: 'DOGE', sym: 'BINANCE:DOGEUSDT.P' },
-        { coin: 'XRP', sym: 'BINANCE:XRPUSDT.P' }
+      const ECON_CALENDAR_EVENTS = [
+        {
+          id: 'ec-fomc-dec09',
+          date: '2026-12-10',
+          timeVn: '02:00',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'FOMC Interest Rate Decision',
+          titleVi: 'Quyết định Lãi suất Fed (Kỳ họp Tháng 12)',
+          previous: '3.75%–4.00%',
+          forecast: '4.00%–4.25%',
+          actual: '4.00%–4.25%',
+          summary: 'Fed tăng +25 bps lên 4.00%–4.25% (lần tăng thứ 2 trong năm 2026) với giọng điệu diều hâu (hawkish).',
+          ifHigher: 'Lãi suất tăng / giọng điệu Hawkish → DXY & lợi suất trái phiếu Mỹ (US10Y) tăng mạnh → Đè giá Crypto & XAUUSD ngắn hạn.',
+          ifLower: 'Giữ nguyên hoặc báo hiệu hạ lãi suất (Dovish) → Thanh khoản kỳ vọng nới lỏng → Crypto & XAUUSD bật tăng mạnh.'
+        },
+        {
+          id: 'ec-cpi-dec10',
+          date: '2026-12-10',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'US CPI & Core CPI (Nov)',
+          titleVi: 'Chỉ số Giá tiêu dùng CPI Mỹ (Tháng 11)',
+          previous: '3.8% YoY',
+          forecast: '3.7% YoY',
+          actual: '3.7% YoY (Core 2.9%)',
+          summary: 'Lạm phát tiêu dùng Mỹ vẫn trên mục tiêu 2% của Fed, giữ áp lực lãi suất cao.',
+          ifHigher: 'CPI cao hơn dự báo → Lo ngại Fed tiếp tục siết chặt → USD tăng, BTC & XAUUSD xả mạnh.',
+          ifLower: 'CPI hạ nhiệt dưới dự báo → Kỳ vọng Fed sớm mềm giọng → DXY giảm, BTC & XAUUSD tăng bốc.'
+        },
+        {
+          id: 'ec-pce-dec23',
+          date: '2026-12-23',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'US Core PCE Price Index (Nov)',
+          titleVi: 'Lạm phát Lõi PCE — Thước đo ưa thích số 1 của Fed',
+          previous: '3.3% YoY',
+          forecast: '3.4% YoY',
+          actual: '3.4% YoY',
+          summary: 'Core PCE đạt 3.4% YoY — xác nhận lạm phát lõi vẫn dai dẳng (sticky inflation) cuối năm 2026.',
+          ifHigher: 'PCE nóng hơn dự báo → Lợi suất 10Y bật lên → Áp lực bán cả BTC lẫn Vàng.',
+          ifLower: 'PCE giảm tốc → Thị trường thở phào, tiền quay lại tài sản rủi ro (Crypto) và Vàng.'
+        },
+        {
+          id: 'ec-chipmi-dec30',
+          date: '2026-12-30',
+          timeVn: '21:45',
+          currency: 'USD',
+          impact: 'MED',
+          assets: ['XAUUSD', 'CRYPTO'],
+          titleEn: 'Chicago PMI (Dec)',
+          titleVi: 'Chỉ số Quản trị Mua hàng khu vực Chicago',
+          previous: '49.8',
+          forecast: '50.2',
+          actual: '',
+          summary: 'Đo sức khỏe sản xuất vùng công nghiệp trọng điểm Mỹ trong tuần thanh khoản mỏng cuối năm.',
+          ifHigher: 'PMI > 50 và cao hơn dự báo → USD nhích tăng → XAUUSD có nhịp điều chỉnh nhẹ.',
+          ifLower: 'PMI yếu dưới 50 → USD suy yếu nhẹ → Hỗ trợ Vàng & BTC hồi phục.'
+        },
+        {
+          id: 'ec-fomc-min-dec30',
+          date: '2026-12-31',
+          timeVn: '02:00',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'FOMC Meeting Minutes (Dec Meeting)',
+          titleVi: 'Biên bản Cuộc họp Fed Tháng 12',
+          previous: '—',
+          forecast: 'Hawkish Watch',
+          actual: '',
+          summary: 'Tiết lộ chi tiết tranh luận nội bộ Fed sau đợt nâng lãi suất lên 4.00%–4.25% và lộ trình đầu 2027 (rơi vào rạng sáng 31/12 giờ VN, thanh khoản cuối năm rất mỏng nên dễ giật râu!).',
+          ifHigher: 'Nhiều thành viên ủng hộ tăng thêm lãi suất (Hawkish) → DXY bật mạnh → Crypto & XAUUSD dễ bị quét giảm.',
+          ifLower: 'Xuất hiện lo ngại suy yếu tăng trưởng / tạm dừng tăng lãi suất (Dovish) → XAUUSD & BTC bật tăng nhanh.'
+        },
+        {
+          id: 'ec-claims-dec31',
+          date: '2026-12-31',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'MED',
+          assets: ['XAUUSD', 'CRYPTO'],
+          titleEn: 'Initial Jobless Claims (Weekly)',
+          titleVi: 'Số đơn Xin trợ cấp Thất nghiệp hàng tuần',
+          previous: '181K',
+          forecast: '190K',
+          actual: '',
+          summary: 'Chỉ báo tần suất cao phản ánh thị trường lao động Mỹ có đang nới lỏng hay vẫn quá nóng.',
+          ifHigher: 'Đơn thất nghiệp tăng vọt (> 200K) → Thị trường lao động hạ nhiệt → USD giảm, hỗ trợ XAUUSD & BTC.',
+          ifLower: 'Đơn thất nghiệp quá thấp (< 180K) → Kinh tế vẫn nóng, Fed giữ lãi suất cao → DXY mạnh, bất lợi cho Vàng/Crypto.'
+        },
+        {
+          id: 'ec-sppmi-jan04',
+          date: '2027-01-04',
+          timeVn: '21:45',
+          currency: 'USD',
+          impact: 'MED',
+          assets: ['XAUUSD', 'CRYPTO'],
+          titleEn: 'S&P Global US Manufacturing PMI (Final)',
+          titleVi: 'Chỉ số Sản xuất PMI Mỹ (S&P Global bản chốt)',
+          previous: '53.8',
+          forecast: '52.2',
+          actual: '',
+          summary: 'Dữ liệu mở màn tuần giao dịch đầu tiên năm 2027 khi dòng tiền tổ chức quay lại bàn giao dịch.',
+          ifHigher: 'Cao hơn 52.2 → USD giữ giá → Vàng gặp kháng cự ngắn hạn.',
+          ifLower: 'Thấp hơn 52.2 → DXY hạ nhiệt → Hỗ trợ đà hồi cho Vàng & Crypto.'
+        },
+        {
+          id: 'ec-ism-mfg-jan05',
+          date: '2027-01-05',
+          timeVn: '22:00',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'ISM Manufacturing PMI & JOLTS Job Openings',
+          titleVi: 'PMI Sản xuất ISM & Số Việc làm Mở mới JOLTS',
+          previous: 'ISM 55.4',
+          forecast: '54.8',
+          actual: '',
+          summary: 'Bộ đôi tin Đỏ công bố cùng giờ 22:00 VN — đặc biệt chú ý thành phần ISM Prices Paid (lạm phát đầu vào) và nhu cầu tuyển dụng JOLTS.',
+          ifHigher: 'ISM & JOLTS vượt dự báo → Kinh tế nóng + áp lực giá → Lợi suất 10Y tăng → Đè XAUUSD & Crypto.',
+          ifLower: 'ISM/JOLTS giảm mạnh → Kỳ vọng Fed bớt diều hâu → USD giảm, XAUUSD & BTC bật tăng.'
+        },
+        {
+          id: 'ec-ism-srv-jan07',
+          date: '2027-01-07',
+          timeVn: '22:00',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'ISM Services PMI (Dec)',
+          titleVi: 'PMI Dịch vụ ISM (chiếm >70% GDP Mỹ)',
+          previous: '55.8',
+          forecast: '55.0',
+          actual: '',
+          summary: 'Dịch vụ là động cơ chính của kinh tế Mỹ và lạm phát dịch vụ — luôn tạo biên độ giật mạnh trước thềm NFP.',
+          ifHigher: 'PMI Dịch vụ mạnh → USD tăng vọt → XAUUSD & Crypto chịu áp lực bán.',
+          ifLower: 'PMI Dịch vụ suy yếu → USD giảm mạnh → XAUUSD & Crypto có sóng tăng đẹp.'
+        },
+        {
+          id: 'ec-nfp-jan08',
+          date: '2027-01-08',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'US Non-Farm Payrolls (NFP) & Unemployment Rate',
+          titleVi: 'Bảng lương Phi nông nghiệp NFP & Tỷ lệ Thất nghiệp',
+          previous: '—',
+          forecast: 'Chờ cập nhật',
+          actual: '',
+          summary: 'Bản tin việc làm lớn nhất tháng của Mỹ (BLS). Luôn gây quét thanh khoản 2 chiều (whipsaw) cực mạnh trên cả XAUUSD và BTC ngay lúc 20:30 VN.',
+          ifHigher: 'NFP cao + Thất nghiệp giảm → USD & US10Y bay cao → XAUUSD & Crypto thường giảm mạnh ngay phút đầu.',
+          ifLower: 'NFP yếu vừa phải + Thất nghiệp tăng nhẹ → USD rơi, Vàng & BTC bật tăng. (Lưu ý: nếu quá xấu gây sợ suy thoái, Vàng tăng nhưng Crypto có thể bị bán tháo theo chứng khoán!)'
+        },
+        {
+          id: 'ec-cpi-jan13',
+          date: '2027-01-13',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'US Consumer Price Index (CPI & Core CPI - Dec)',
+          titleVi: 'Báo cáo Lạm phát Tiêu dùng CPI Mỹ (Tháng 12)',
+          previous: '3.7% YoY',
+          forecast: 'Chờ cập nhật',
+          actual: '',
+          summary: '"Vua biến động" của thị trường toàn cầu — quyết định trực tiếp việc Fed có tiếp tục tăng hay dừng lãi suất vào cuối tháng 1.',
+          ifHigher: 'CPI nóng hơn dự báo → Fed bị ép giữ/tăng lãi suất → DXY tăng dựng đứng → Crypto & XAUUSD giảm mạnh.',
+          ifLower: 'CPI giảm dưới dự báo → DXY rơi thẳng đứng → Crypto & XAUUSD bùng nổ tăng giá mạnh nhất.'
+        },
+        {
+          id: 'ec-ppi-jan14',
+          date: '2027-01-14',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'US Producer Price Index (PPI - Dec)',
+          titleVi: 'Chỉ số Giá Sản xuất PPI Mỹ (Lạm phát đầu vào)',
+          previous: '—',
+          forecast: 'Chờ cập nhật',
+          actual: '',
+          summary: 'Ra ngay sau CPI 1 ngày; nhiều thành phần của PPI đi thẳng vào công thức tính Core PCE của Fed.',
+          ifHigher: 'PPI cao hơn dự báo → Cảnh báo Core PCE sắp tới còn nóng → USD tăng, đè Vàng & BTC.',
+          ifLower: 'PPI hạ nhiệt → Xác nhận áp lực lạm phát giảm từ gốc → Tốt cho cả XAUUSD & Crypto.'
+        },
+        {
+          id: 'ec-fomc-jan28',
+          date: '2027-01-28',
+          timeVn: '02:00',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'FOMC Rate Decision & Press Conference (02:30 VN)',
+          titleVi: 'Quyết định Lãi suất Fed & Họp báo (Kỳ họp đầu 2027)',
+          previous: '4.00%–4.25%',
+          forecast: 'Chờ cập nhật',
+          actual: '',
+          summary: 'Sự kiện vĩ mô lớn nhất tháng 1/2027. Quyết định ra lúc 02:00 sáng VN và họp báo Chủ tịch Fed lúc 02:30 thường tạo 2 sóng đảo chiều liên tiếp.',
+          ifHigher: 'Tăng lãi suất hoặc giọng điệu Hawkish → Thanh khoản thắt chặt → Crypto & XAUUSD giảm mạnh.',
+          ifLower: 'Giữ nguyên / Dovish / Mở đường hạ lãi suất → Thanh khoản toàn cầu hứng khởi → Crypto & XAUUSD tăng bùng nổ.'
+        },
+        {
+          id: 'ec-pce-jan28',
+          date: '2027-01-28',
+          timeVn: '20:30',
+          currency: 'USD',
+          impact: 'HIGH',
+          assets: ['CRYPTO', 'XAUUSD'],
+          titleEn: 'US Core PCE Price Index (Dec)',
+          titleVi: 'Chỉ số Lạm phát Lõi Core PCE (Tháng 12)',
+          previous: '3.4% YoY',
+          forecast: 'Chờ cập nhật',
+          actual: '',
+          summary: 'Bản tin lạm phát chuẩn mực nhất của Fed công bố cùng ngày sau đêm họp FOMC — cực dễ kích hoạt sóng lớn cuối tháng.',
+          ifHigher: 'Core PCE nóng → DXY tăng mạnh trở lại → Áp lực điều chỉnh cho cả BTC và XAUUSD.',
+          ifLower: 'Core PCE hạ nhiệt rõ rệt → Xác nhận đỉnh lạm phát → Sóng tăng mạnh cho Vàng & Crypto.'
+        }
       ];
-      const TV_TIMEFRAMES = [
-        { val: '1', label: '1m' },
-        { val: '5', label: '5m' },
-        { val: '15', label: '15m' },
-        { val: '60', label: '1H' },
-        { val: '240', label: '4H' },
-        { val: 'D', label: '1D' }
+
+      const ECON_VOCAB_GLOSSARY = [
+        ['Hawkish', 'Diều hâu: Fed ưu tiên chống lạm phát, sẵn sàng tăng/giữ lãi suất cao → Thường xấu ngắn hạn cho Crypto & Vàng.'],
+        ['Dovish', 'Bồ câu: Fed mềm mỏng, ưu tiên hỗ trợ tăng trưởng, sẵn sàng hạ lãi suất / bơm tiền → Rất tốt cho Crypto & Vàng.'],
+        ['CPI / Core CPI', 'Chỉ số giá tiêu dùng (lạm phát). "Core" là lõi (đã loại bỏ thực phẩm & năng lượng biến động mạnh).'],
+        ['Core PCE', 'Chi tiêu tiêu dùng cá nhân lõi — thước đo lạm phát số 1 mà Fed dùng để quyết định lãi suất.'],
+        ['NFP (Non-Farm Payrolls)', 'Số việc làm mới tạo ra ngoài ngành nông nghiệp Mỹ, công bố tối Thứ Sáu đầu tiên hàng tháng.'],
+        ['DXY (US Dollar Index)', 'Chỉ số sức mạnh đồng USD. Cả BTC/USDT và XAU/USD đều định giá bằng USD nên thường đi NGƯỢC chiều DXY.'],
+        ['US10Y Treasury Yields', 'Lợi suất trái phiếu chính phủ Mỹ kỳ hạn 10 năm — "lãi suất phi rủi ro". Tăng cao sẽ hút tiền khỏi Vàng & Crypto.'],
+        ['Real Yields', 'Lợi suất thực (= Lợi suất danh nghĩa − Kỳ vọng lạm phát). Kẻ thù số 1 của XAUUSD vì Vàng không trả lãi suất!'],
+        ['Risk-on / Risk-off', 'Risk-on = thị trường ham rủi ro (mua Crypto, cổ phiếu). Risk-off = thị trường sợ hãi (bán Crypto, chạy về Tiền mặt & Vàng).'],
+        ['Safe Haven', 'Tài sản trú ẩn an toàn (XAUUSD, USD). Khi có chiến tranh hoặc nguy cơ suy thoái, tiền thường đổ vào Vàng.'],
+        ['Basis Points (bps)', 'Đơn vị tính lãi suất: 100 bps = 1.00%, 25 bps = 0.25%.'],
+        ['Whipsaw / Stop Hunt', 'Cú giật nến 2 đầu cực nhanh ngay giây ra tin để quét SL cả phe Long lẫn Short trước khi chạy xu hướng thật.']
       ];
 
-      function normalizeTvSymbol(raw) {
-        const cleaned = String(raw || '').trim().toUpperCase().replace(/[\s/-]+/g, '');
-        if (!cleaned) return 'BINANCE:BTCUSDT.P';
-        if (cleaned.includes(':')) return cleaned;
-        if (cleaned.endsWith('USDT.P')) return `BINANCE:${cleaned}`;
-        if (cleaned.endsWith('USDT')) return `BINANCE:${cleaned}.P`;
-        return `BINANCE:${cleaned}USDT.P`;
-      }
-
-      function extractCoinFromTvSymbol(sym) {
-        const core = String(sym || '').split(':').pop().toUpperCase();
-        const coin = core.replace(/(USDT\.P|USD\.P|PERP|USDT|USD)$/i, '');
-        return coin || 'BTC';
-      }
-
-      function buildTvEmbedUrl(symbol, interval) {
-        const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
-        const params = new URLSearchParams({
-          symbol: symbol || 'BINANCE:BTCUSDT.P',
-          interval: interval || '15',
-          hidesidetoolbar: '0',
-          symboledit: '1',
-          saveimage: '1',
-          toolbarbg: isDark ? '18212f' : 'f1f5f9',
-          theme: isDark ? 'dark' : 'light',
-          style: '1',
-          timezone: 'Asia/Ho_Chi_Minh',
-          withdateranges: '1',
-          showpopupbutton: '1',
-          locale: 'vi_VN'
+      function getAllEconEvents() {
+        const merged = [...ECON_CALENDAR_EVENTS, ...(state.customEconEvents || [])].map(ev => {
+          const overrideActual = state.econActuals && state.econActuals[ev.id];
+          return overrideActual !== undefined ? { ...ev, actual: overrideActual } : ev;
         });
-        return `https://s.tradingview.com/widgetembed/?${params.toString()}`;
+        return merged.sort((a, b) => (`${a.date} ${a.timeVn}`).localeCompare(`${b.date} ${b.timeVn}`));
       }
 
-      function buildTvExternalUrl(symbol, interval) {
-        return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol || 'BINANCE:BTCUSDT.P')}&interval=${encodeURIComponent(interval || '15')}`;
+      function renderEconCalendarTab() {
+        const today = todayKey();
+        const allEvents = getAllEconEvents();
+        const filtered = allEvents.filter(ev => {
+          if (econImpactFilter !== 'ALL' && ev.impact !== econImpactFilter) return false;
+          if (econAssetFilter !== 'ALL' && !(ev.assets || []).includes(econAssetFilter)) return false;
+          return true;
+        });
+        const upcomingCount = allEvents.filter(e => e.date >= today && e.impact === 'HIGH').length;
+        const nextRed = allEvents.find(e => e.date >= today && e.impact === 'HIGH');
+
+        return `
+          <div class="space-y-4">
+            <!-- Header & Macro Snapshot -->
+            <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="text-xs font-bold uppercase tracking-wide" style="color: var(--primary);">📅 Lịch Kinh Tế Vĩ Mô · ForexFactory Style (Giờ VN UTC+7)</div>
+                  <h2 class="text-base sm:text-lg font-bold">Lịch Tin Quan Trọng Ảnh Hưởng Crypto &amp; XAUUSD</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">Bấm vào từng dòng tin để xem giải nghĩa tiếng Việt, từ vựng tiếng Anh và kịch bản tác động lên <strong>Crypto (BTC/ETH)</strong> &amp; <strong>Vàng (XAUUSD)</strong>.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="btn-add-econ" type="button" class="btn-primary text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer">+ Thêm tin</button>
+                  <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl inline-flex items-center gap-1">ForexFactory gốc ↗</a>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="soft-box rounded-xl p-3 space-y-0.5">
+                  <div class="text-[var(--muted-foreground)]">Lãi suất Fed hiện tại (FOMC)</div>
+                  <div class="text-sm font-bold font-mono" style="color: var(--error);">4.00% – 4.25% <span class="font-sans font-normal text-[11px] text-[var(--muted-foreground)]">(Hawkish)</span></div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">CPI Nov: 3.7% · Core PCE Nov: 3.4%</div>
+                </div>
+                <div class="soft-box rounded-xl p-3 space-y-0.5">
+                  <div class="text-[var(--muted-foreground)]">Tin Đỏ gần nhất sắp ra</div>
+                  <div class="text-sm font-bold truncate" style="color: var(--primary);">${nextRed ? esc(nextRed.titleEn) : 'Đang cập nhật'}</div>
+                  <div class="text-[11px] font-mono text-[var(--muted-foreground)]">${nextRed ? `${esc(nextRed.date)} · ${esc(nextRed.timeVn)} (Giờ VN)` : '—'}</div>
+                </div>
+                <div class="soft-box rounded-xl p-3 space-y-0.5">
+                  <div class="text-[var(--muted-foreground)]">Sắp tới có</div>
+                  <div class="text-sm font-bold font-mono" style="color: var(--warning);">${upcomingCount} tin Đỏ (High Impact)</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">Tránh vào lệnh mới 15p trước/sau giờ ra tin Đỏ!</div>
+                </div>
+              </div>
+
+              <!-- Filters -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-econ-imp="ALL" class="choice-btn ${econImpactFilter === 'ALL' ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">Tất cả mức độ</button>
+                  <button type="button" data-econ-imp="HIGH" class="choice-btn ${econImpactFilter === 'HIGH' ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">🔴 Tin Đỏ (High)</button>
+                  <button type="button" data-econ-imp="MED" class="choice-btn ${econImpactFilter === 'MED' ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">🟠 Tin Cam (Med)</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-econ-asset="ALL" class="choice-btn ${econAssetFilter === 'ALL' ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">Crypto + XAUUSD</button>
+                  <button type="button" data-econ-asset="CRYPTO" class="choice-btn ${econAssetFilter === 'CRYPTO' ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">₿ Crypto</button>
+                  <button type="button" data-econ-asset="XAUUSD" class="choice-btn ${econAssetFilter === 'XAUUSD' ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">🥇 XAUUSD</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- ForexFactory-Style Event Table -->
+            <section class="card rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs min-w-[700px] tabular-nums">
+                  <thead>
+                    <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]" style="background: var(--bg-soft);">
+                      <th class="py-2.5 px-3">Ngày / Giờ VN</th>
+                      <th class="py-2.5 px-2">Tiền tệ</th>
+                      <th class="py-2.5 px-2">Mức độ</th>
+                      <th class="py-2.5 px-2">Sự kiện (EN / VI)</th>
+                      <th class="py-2.5 px-2">Thực tế (Actual)</th>
+                      <th class="py-2.5 px-2">Dự báo (Forecast)</th>
+                      <th class="py-2.5 px-3">Kỳ trước (Prev)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    ${filtered.map(ev => {
+                      const isPast = ev.date < today;
+                      const isToday = ev.date === today;
+                      const isOpen = expandedEconId === ev.id;
+                      const statusBadge = isToday
+                        ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold" style="background: color-mix(in srgb, var(--error) 18%, transparent); color: var(--error);">HÔM NAY</span>`
+                        : isPast
+                        ? `<span class="px-1.5 py-0.5 rounded text-[10px]" style="background: var(--bg-soft); color: var(--muted-foreground);">Đã công bố</span>`
+                        : `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold" style="background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary);">Sắp tới</span>`;
+                      const impactBadge = ev.impact === 'HIGH'
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px]" style="background: color-mix(in srgb, var(--error) 18%, transparent); color: var(--error);">🔴 High</span>`
+                        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold text-[11px]" style="background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning);">🟠 Med</span>`;
+                      return `
+                        <tr data-econ-row="${ev.id}" class="cursor-pointer transition-colors hover:bg-[var(--bg-soft)] ${isPast ? 'opacity-80' : ''}">
+                          <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="font-mono font-semibold">${esc(ev.date)} · ${esc(ev.timeVn)}</div>
+                            <div class="mt-0.5">${statusBadge}</div>
+                          </td>
+                          <td class="py-2.5 px-2 font-mono font-bold">${esc(ev.currency || 'USD')}</td>
+                          <td class="py-2.5 px-2 whitespace-nowrap">${impactBadge}</td>
+                          <td class="py-2.5 px-2">
+                            <div class="font-bold text-[var(--foreground)] flex items-center gap-1.5 flex-wrap">
+                              <span>${esc(ev.titleEn)}</span>
+                              <span class="text-[10px] text-[var(--muted-foreground)]">${isOpen ? '▲' : '▼'}</span>
+                            </div>
+                            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${esc(ev.titleVi)}</div>
+                          </td>
+                          <td class="py-2.5 px-2 font-mono font-bold" style="color: ${ev.actual ? 'var(--primary)' : 'var(--muted-foreground)'}">${ev.actual ? esc(ev.actual) : '—'}</td>
+                          <td class="py-2.5 px-2 font-mono">${esc(ev.forecast || '—')}</td>
+                          <td class="py-2.5 px-3 font-mono text-[var(--muted-foreground)]">${esc(ev.previous || '—')}</td>
+                        </tr>
+                        ${isOpen ? `
+                          <tr style="background: var(--bg-soft);">
+                            <td colspan="7" class="p-3.5 sm:p-4 space-y-2.5">
+                              <div class="text-xs leading-relaxed"><strong>Tóm tắt bối cảnh:</strong> ${esc(ev.summary)}</div>
+                              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                <div class="card rounded-xl p-3 space-y-1">
+                                  <div class="font-bold" style="color: var(--error);">▲ Nếu số thực tế CAO HƠN dự báo (Hot / Hawkish)</div>
+                                  <div class="text-[var(--muted-foreground)] leading-relaxed">${esc(ev.ifHigher)}</div>
+                                </div>
+                                <div class="card rounded-xl p-3 space-y-1">
+                                  <div class="font-bold" style="color: var(--success);">▼ Nếu số thực tế THẤP HƠN dự báo (Cool / Dovish)</div>
+                                  <div class="text-[var(--muted-foreground)] leading-relaxed">${esc(ev.ifLower)}</div>
+                                </div>
+                              </div>
+                              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div class="flex items-center gap-1.5">
+                                  <input type="text" data-econ-actual-in="${ev.id}" class="input-clean !w-44 !py-1.5 !px-2.5 text-xs font-mono" value="${esc(ev.actual || '')}" placeholder="Cập nhật số Actual..." maxlength="40" />
+                                  <button type="button" data-econ-save-actual="${ev.id}" class="btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Lưu số Actual</button>
+                                </div>
+                                ${ev.isCustom ? `<button type="button" data-econ-del="${ev.id}" class="text-xs font-semibold px-2.5 py-1 cursor-pointer" style="color: var(--error);">Xóa tin tự thêm</button>` : `<span class="text-[11px] text-[var(--muted-foreground)]">Múi giờ hiển thị: Việt Nam (UTC+7)</span>`}
+                              </div>
+                            </td>
+                          </tr>
+                        ` : ''}
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <!-- Deep Explanation: WHY Macro News Moves Crypto & XAUUSD -->
+            <section class="card rounded-2xl p-4 sm:p-6 space-y-4">
+              <div class="space-y-1">
+                <div class="text-xs font-bold uppercase tracking-wide" style="color: var(--primary);">🧠 Giải Thích Cơ Chế Tác Động Vĩ Mô</div>
+                <h3 class="text-base sm:text-lg font-bold">Tại Sao Các Tin Kinh Tế Mỹ Lại Làm Biến Động Mạnh Crypto &amp; XAUUSD?</h3>
+                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+                  Cả <strong>Crypto (BTC/USDT)</strong> lẫn <strong>Vàng (XAU/USD)</strong> đều được định giá bằng đồng <strong>USD</strong> và chịu chi phối trực tiếp bởi <strong>dòng thanh khoản toàn cầu (Global Liquidity)</strong> từ Cục Dự trữ Liên bang Mỹ (Fed). Mọi bản tin kinh tế Đỏ đều tác động theo đúng một "chuỗi domino 3 bước":
+                </p>
+              </div>
+
+              <!-- 3-Step Domino Flow -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="soft-box rounded-xl p-3.5 space-y-1.5">
+                  <div class="font-bold" style="color: var(--primary);">Bước 1 · Số liệu vĩ mô (CPI, PCE, NFP, PMI)</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">Thị trường lập tức đoán xem <strong>Fed sẽ làm gì với lãi suất</strong>: Lạm phát/việc làm quá nóng → Fed phải giữ lãi suất cao (<em>Hawkish</em>). Lạm phát hạ nhiệt → Fed có thể hạ lãi suất (<em>Dovish</em>).</p>
+                </div>
+                <div class="soft-box rounded-xl p-3.5 space-y-1.5">
+                  <div class="font-bold" style="color: var(--warning);">Bước 2 · DXY (USD) &amp; Lợi suất Trái phiếu Mỹ (US10Y)</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">Kỳ vọng lãi suất tăng kéo <strong>DXY ↑</strong> và <strong>Lợi suất Trái phiếu 10 năm ↑</strong>. Lúc này giữ tiền USD/Trái phiếu sinh lãi cao hơn và an toàn hơn hẳn.</p>
+                </div>
+                <div class="soft-box rounded-xl p-3.5 space-y-1.5">
+                  <div class="font-bold" style="color: var(--success);">Bước 3 · Dòng tiền rời bỏ hoặc đổ vào Crypto &amp; XAUUSD</div>
+                  <p class="text-[var(--muted-foreground)] leading-relaxed">Vàng <strong>không trả lãi suất</strong> còn Crypto là <strong>tài sản rủi ro cao</strong>. Khi DXY &amp; lợi suất thực tăng, tiền rút khỏi cả 2 → <strong>giá giảm</strong>. Ngược lại khi DXY &amp; lợi suất giảm, tiền rẻ quay lại → <strong>cả 2 cùng tăng</strong>.</p>
+                </div>
+              </div>
+
+              <!-- Crypto vs XAUUSD Divergence Table -->
+              <div class="space-y-2">
+                <h4 class="text-sm font-bold">Điểm Giống &amp; Khác Nhau Quan Trọng Giữa Crypto và XAUUSD</h4>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-xs min-w-[620px]">
+                    <thead>
+                      <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                        <th class="py-2 pr-3">Kịch bản vĩ mô</th>
+                        <th class="py-2 px-3">DXY &amp; US10Y</th>
+                        <th class="py-2 px-3">₿ Crypto (BTC / Altcoins)</th>
+                        <th class="py-2 pl-3">🥇 XAUUSD (Vàng)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--border)]">
+                      <tr>
+                        <td class="py-2.5 pr-3 font-semibold">Lạm phát nóng (CPI / PCE cao hơn dự báo)</td>
+                        <td class="py-2.5 px-3 font-bold" style="color: var(--success);">Tăng mạnh ↑</td>
+                        <td class="py-2.5 px-3 font-bold" style="color: var(--error);">Giảm mạnh ↓ <span class="font-normal text-[var(--muted-foreground)]">(Sợ Fed siết tiền)</span></td>
+                        <td class="py-2.5 pl-3 font-bold" style="color: var(--error);">Giảm ngắn hạn ↓ <span class="font-normal text-[var(--muted-foreground)]">(Lợi suất thực tăng)</span></td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 pr-3 font-semibold">Lạm phát hạ nhiệt / Fed phát tín hiệu Dovish</td>
+                        <td class="py-2.5 px-3 font-bold" style="color: var(--error);">Giảm mạnh ↓</td>
+                        <td class="py-2.5 px-3 font-bold" style="color: var(--success);">Tăng bùng nổ ↑↑ <span class="font-normal text-[var(--muted-foreground)]">(Risk-on + tiền rẻ)</span></td>
+                        <td class="py-2.5 pl-3 font-bold" style="color: var(--success);">Tăng mạnh ↑ <span class="font-normal text-[var(--muted-foreground)]">(USD yếu + chi phí giữ vàng giảm)</span></td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 pr-3 font-semibold">Việc làm NFP / PMI quá khỏe (Kinh tế nóng)</td>
+                        <td class="py-2.5 px-3 font-bold" style="color: var(--success);">Tăng ↑</td>
+                        <td class="py-2.5 px-3 font-semibold" style="color: var(--warning);">Giật 2 đầu / Giảm nhẹ <span class="font-normal text-[var(--muted-foreground)]">(Tốt cho kinh tế nhưng Fed chưa hạ lãi)</span></td>
+                        <td class="py-2.5 pl-3 font-bold" style="color: var(--error);">Giảm mạnh ↓ <span class="font-normal text-[var(--muted-foreground)]">(Vàng nhạy nhất với NFP &amp; US10Y)</span></td>
+                      </tr>
+                      <tr>
+                        <td class="py-2.5 pr-3 font-semibold">Cú sốc Suy thoái / Chiến tranh (Risk-off cực đoan)</td>
+                        <td class="py-2.5 px-3 font-semibold" style="color: var(--warning);">USD tăng, US10Y giảm</td>
+                        <td class="py-2.5 px-3 font-bold" style="color: var(--error);">Bán tháo mạnh ↓↓ <span class="font-normal text-[var(--muted-foreground)]">(Tài sản rủi ro bị bán lấy tiền mặt trước!)</span></td>
+                        <td class="py-2.5 pl-3 font-bold" style="color: var(--success);">Tăng vọt ↑↑ <span class="font-normal text-[var(--muted-foreground)]">(Safe Haven — tiền chạy đi trú ẩn!)</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- 4 Core Red-Folder Rules -->
+              <div class="rounded-xl p-3.5 sm:p-4 space-y-2 text-xs" style="background-color: color-mix(in srgb, var(--error) 8%, var(--bg-soft)); border: 1px solid color-mix(in srgb, var(--error) 35%, var(--border));">
+                <div class="font-bold" style="color: var(--error);">🛡️ Quy Tắc Sinh Tồn Cho Trader Intraday Quanh Giờ Tin Đỏ (CPI / NFP / FOMC)</div>
+                <ul class="space-y-1 text-[var(--muted-foreground)] list-disc pl-4 leading-relaxed">
+                  <li><strong>Không đánh bạc trước giờ tin:</strong> 15 phút trước tin Đỏ, thanh khoản sổ lệnh bị rút mỏng đi (<em>thin order book</em>) nên spread giãn rộng và rất dễ trượt giá SL (<em>slippage</em>).</li>
+                  <li><strong>Đợi hết cú quét 2 đầu (Whipsaw):</strong> 5–15 phút đầu sau khi ra tin thường là cú <em>stop hunt</em> quét cả đỉnh lẫn đáy. Hãy chờ đóng nến M5/M15 rõ cấu trúc rồi mới tìm điểm vào theo hướng thật.</li>
+                  <li><strong>XAUUSD nhạy với Lợi suất (US10Y) &amp; Địa chính trị</strong>, còn <strong>Crypto nhạy gấp 2–3 lần với Thanh khoản &amp; Đòn bẩy (OI / Funding)</strong> — khi tin bất ngờ ra, lệnh Long/Short đòn bẩy cao bị thanh lý dây chuyền tạo râu nến rất dài.</li>
+                </ul>
+              </div>
+
+              <!-- English Economic Vocab Mini Dictionary -->
+              <div class="space-y-2 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="text-sm font-bold">🇬🇧 12 Từ Vựng Kinh Tế Tiếng Anh Cốt Lõi (Đọc ForexFactory Không Cần Dịch)</h4>
+                  <span class="text-[11px] text-[var(--muted-foreground)]">Học thuộc bộ này để tự viết Journal bằng Tiếng Anh</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  ${ECON_VOCAB_GLOSSARY.map(([word, desc]) => `
+                    <div class="soft-box rounded-xl p-3 space-y-0.5">
+                      <div class="font-mono font-bold" style="color: var(--primary);">${esc(word)}</div>
+                      <div class="text-[var(--muted-foreground)] leading-relaxed">${esc(desc)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          </div>
+        `;
       }
 
       function formatQuickPrice(val) {
@@ -3551,7 +4109,7 @@
         const isBt = kind === 'bt';
         const draft = isBt ? draftBt : draftJr;
         const cfg = isBt ? state.btConfig : state.jrConfig;
-        const quickAssets = ['BTC', 'ETH', 'SOL', 'BNB', 'SUI', 'HYPE'];
+        const quickAssets = ['BTC', 'ETH', 'SOL', 'XAUUSD', 'BNB', 'SUI'];
         const curAsset = (draft.asset || 'BTC').toUpperCase();
         const curDate = draft.tradeDate || todayKey();
         const noteVal = isBt ? (draft.note || '') : (draft.review || '');
@@ -3560,7 +4118,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
               <div class="lg:col-span-5 flex flex-wrap items-center gap-1.5">
                 ${quickAssets.map(a => `<button type="button" data-df-asset="${a}" data-df-prefix="${prefix}" class="choice-btn ${curAsset === a ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">${a}</button>`).join('')}
-                <input id="${prefix}-asset-in" type="text" class="input-clean font-mono uppercase !w-20 !py-1.5 !px-2 text-xs" value="${esc(curAsset)}" placeholder="Coin" maxlength="12" title="Nhập mã coin bất kỳ" />
+                <input id="${prefix}-asset-in" type="text" class="input-clean font-mono uppercase !w-20 !py-1.5 !px-2 text-xs" value="${esc(curAsset)}" placeholder="Coin" maxlength="12" title="Nhập mã coin hoặc cặp bất kỳ" />
               </div>
               <div class="lg:col-span-5">
                 <select id="${prefix}-strat-sel" class="input-clean text-xs sm:text-sm">${state.strategies.map(s => `<option value="${s.id}" ${draft.strategyId === s.id ? 'selected' : ''}>${esc(s.code)} — ${esc(s.name)}</option>`).join('')}${!isBt ? `<option value="OUTSIDE" ${draft.strategyId === 'OUTSIDE' ? 'selected' : ''}>Ngoài Playbook</option>` : ''}</select>
@@ -3601,84 +4159,6 @@
         `;
       }
 
-      function renderTvQuickStatsHtml() {
-        const isBt = tvLogKind === 'bt';
-        const list = isBt ? state.backtests : state.journal;
-        const cfg = isBt ? state.btConfig : state.jrConfig;
-        const sum = computeLedgerSummary(list, cfg);
-        return `
-          <span class="font-mono font-bold">${sum.count} lệnh</span>
-          <span class="text-[var(--muted-foreground)]">·</span>
-          <span>WR <strong class="font-mono">${sum.winRatePct.toFixed(0)}%</strong></span>
-          <span class="text-[var(--muted-foreground)]">·</span>
-          <span class="font-mono font-bold" style="color: ${sum.totalR >= 0 ? 'var(--success)' : 'var(--error)'}">${fmtR(sum.totalR)}</span>
-          <span class="text-[var(--muted-foreground)]">·</span>
-          <span class="font-mono font-bold" style="color: ${sum.totalRealPnl >= 0 ? 'var(--success)' : 'var(--error)'}">${fmtUsd(sum.currentBalance)}</span>
-        `;
-      }
-
-      function renderTradingViewTab() {
-        const activeCoin = extractCoinFromTvSymbol(tvSymbol);
-        return `
-          <div class="space-y-4">
-            <section class="card rounded-2xl p-3.5 sm:p-4 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-xs font-bold uppercase tracking-wide mr-1" style="color: var(--primary);">📈 TradingView</span>
-                  ${TV_PRESET_PAIRS.map(p => `<button type="button" data-tv-sym="${p.sym}" class="choice-btn ${tvSymbol === p.sym ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">${p.coin}</button>`).join('')}
-                </div>
-                <form id="f-tv-sym" class="flex items-center gap-1.5">
-                  <input id="tv-sym-in" type="text" class="input-clean font-mono uppercase !w-36 sm:!w-44 !py-1.5 !px-2.5 text-xs" value="${esc(activeCoin)}" placeholder="Coin khác (VD: HYPE)" maxlength="32" />
-                  <button type="submit" class="btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Mở Chart</button>
-                </form>
-              </div>
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-                <div class="flex flex-wrap items-center gap-1">
-                  <span class="text-xs text-[var(--muted-foreground)] mr-1">Khung:</span>
-                  ${TV_TIMEFRAMES.map(tf => `<button type="button" data-tv-tf="${tf.val}" class="choice-btn ${tvInterval === tf.val ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg font-mono cursor-pointer">${tf.label}</button>`).join('')}
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button id="btn-tv-tall" type="button" class="btn-secondary text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer">${tvTall ? 'Thu gọn chart ↕' : 'Mở rộng chart ↕'}</button>
-                  <button id="btn-tv-toggle-dock" type="button" class="btn-secondary text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer">${tvShowQuickBt ? 'Ẩn khung Backtest' : 'Hiện khung Backtest'}</button>
-                  <a id="tv-ext-link" href="${buildTvExternalUrl(tvSymbol, tvInterval)}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs font-semibold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1" style="color: var(--primary);">TradingView gốc (Replay) ↗</a>
-                </div>
-              </div>
-            </section>
-
-            <section class="card rounded-2xl overflow-hidden">
-              <iframe
-                id="tv-iframe"
-                src="${buildTvEmbedUrl(tvSymbol, tvInterval)}"
-                class="w-full block border-0 transition-all duration-200"
-                style="height: ${tvTall ? '720px' : '540px'}; background: var(--bg-soft);"
-                allowtransparency="true"
-                allowfullscreen
-                loading="lazy"
-                title="TradingView Live Chart"
-              ></iframe>
-              <div class="px-4 py-2 text-[11px] text-[var(--muted-foreground)] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
-                <span>Mẹo: Dùng thanh công cụ bên trái để vẽ Trendline, Fibo, VAH/VAL/POC &amp; thước đo Long/Short R:R. Nhập lệnh bên dưới <strong>không làm mất hình vẽ</strong> trên chart.</span>
-                <span class="font-mono" id="tv-active-sym-label">${esc(tvSymbol)} · ${esc(TV_TIMEFRAMES.find(t => t.val === tvInterval)?.label || tvInterval)}</span>
-              </div>
-            </section>
-
-            <section id="tv-quick-dock" class="card rounded-2xl p-4 sm:p-5 space-y-3 ${tvShowQuickBt ? '' : 'hidden'}">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <div class="soft-box rounded-xl p-1 inline-flex gap-1">
-                    <button type="button" data-tv-kind="bt" class="tab-pill ${tvLogKind === 'bt' ? 'active' : ''} text-xs px-3 py-1.5 cursor-pointer">Ghi Backtest</button>
-                    <button type="button" data-tv-kind="jr" class="tab-pill ${tvLogKind === 'jr' ? 'active' : ''} text-xs px-3 py-1.5 cursor-pointer">Ghi Real Trade</button>
-                  </div>
-                  <div id="tv-quick-stats" class="text-xs soft-box rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 tabular-nums">${renderTvQuickStatsHtml()}</div>
-                </div>
-                <button type="button" data-go-tab="stats" class="btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Xem Sổ Backtest →</button>
-              </div>
-              <div id="tv-form-wrap">${renderDirectTradeFormHtml(tvLogKind, 'tv')}</div>
-            </section>
-          </div>
-        `;
-      }
-
       function renderStatsTab() {
         const isBt = statsSubTab !== 'journal' && statsSubTab !== 'dailylog';
         const isJr = statsSubTab === 'journal';
@@ -3697,7 +4177,7 @@
                 <button type="button" data-stats-sub="dailylog" class="tab-pill ${statsSubTab === 'dailylog' ? 'active' : ''} text-xs px-3 py-2 cursor-pointer">Nhật Ký Ngày (${djCount})</button>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" data-go-tab="tv" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">📈 Mở TradingView</button>
+                <button type="button" data-go-tab="econ" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">📅 Lịch Kinh Tế</button>
                 ${(isBt || isJr) ? `<button id="btn-cfg-ledger" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">Cài Vốn / Risk / Phí</button>` : ''}
               </div>
             </div>
@@ -3786,7 +4266,7 @@
       }
 
       function renderLedgerTable(rows, isBt) {
-        if (!rows.length) return `<div class="py-6 text-center text-xs text-[var(--muted-foreground)]">Chưa có lệnh nào. Nhập Entry / SL / Exit ở khung phía trên hoặc tab TradingView để lưu lệnh đầu tiên!</div>`;
+        if (!rows.length) return `<div class="py-6 text-center text-xs text-[var(--muted-foreground)]">Chưa có lệnh nào. Nhập Entry / SL / Exit ở khung phía trên để lưu lệnh đầu tiên!</div>`;
         const displayRows = [...rows].reverse();
         return `
           <div class="overflow-x-auto">
@@ -4130,7 +4610,7 @@
         const root = document.getElementById('screen-root');
         if (activeTab === 'daily') { GardenStage.stop(); root.innerHTML = renderDailyTab(); }
         else if (activeTab === 'garden') { root.innerHTML = renderGardenTab(); }
-        else if (activeTab === 'tv') { GardenStage.stop(); root.innerHTML = renderTradingViewTab(); }
+        else if (activeTab === 'econ') { GardenStage.stop(); root.innerHTML = renderEconCalendarTab(); }
         else if (activeTab === 'learn') { GardenStage.stop(); root.innerHTML = renderLearnTab(); }
         else { GardenStage.stop(); root.innerHTML = renderStatsTab(); }
         bindEvents();
@@ -4237,91 +4717,55 @@
         });
       }
 
-      function refreshTvDockAfterSave() {
-        const statsEl = document.getElementById('tv-quick-stats');
-        if (statsEl) statsEl.innerHTML = renderTvQuickStatsHtml();
-        const entryIn = document.getElementById('tv-entry-in');
-        const slIn = document.getElementById('tv-sl-in');
-        const exitIn = document.getElementById('tv-exit-in');
-        const noteIn = document.getElementById('tv-note-in');
-        const prevEl = document.getElementById('tv-live-preview');
-        if (entryIn) entryIn.value = '';
-        if (slIn) slIn.value = '';
-        if (exitIn) exitIn.value = '';
-        if (noteIn) noteIn.value = '';
-        const draft = tvLogKind === 'bt' ? draftBt : draftJr;
-        const cfg = tvLogKind === 'bt' ? state.btConfig : state.jrConfig;
-        if (prevEl) prevEl.innerHTML = renderLiveSheetPreview(draft, cfg);
+      function openAddEconModal() {
+        openModal(`
+          <form id="f-new-econ" class="space-y-3">
+            <div class="flex items-center justify-between"><h2 class="text-base font-bold">Thêm Lịch Tin Kinh Tế Mới</h2><button type="button" onclick="window.__closeModal()" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">Đóng</button></div>
+            <div class="grid grid-cols-3 gap-2">
+              <input name="date" type="date" class="input-clean font-mono text-xs" value="${todayKey()}" required />
+              <input name="timeVn" type="text" class="input-clean font-mono text-xs" value="20:30" placeholder="20:30" required maxlength="8" />
+              <select name="impact" class="input-clean text-xs"><option value="HIGH">🔴 Tin Đỏ (High)</option><option value="MED">🟠 Tin Cam (Med)</option></select>
+            </div>
+            <input name="titleEn" type="text" class="input-clean" placeholder="Tên tin tiếng Anh (VD: US Retail Sales MoM)" required maxlength="120" />
+            <input name="titleVi" type="text" class="input-clean" placeholder="Giải nghĩa tiếng Việt (VD: Doanh số bán lẻ Mỹ)" required maxlength="140" />
+            <div class="grid grid-cols-2 gap-2">
+              <input name="forecast" type="text" class="input-clean font-mono text-xs" placeholder="Dự báo (VD: 0.3%)" maxlength="30" />
+              <input name="previous" type="text" class="input-clean font-mono text-xs" placeholder="Kỳ trước (VD: 0.4%)" maxlength="30" />
+            </div>
+            <textarea name="summary" rows="2" class="input-clean" placeholder="Tóm tắt ngắn tác động lên Crypto & XAUUSD..."></textarea>
+            <div class="flex justify-end"><button type="submit" class="btn-primary text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">Lưu lịch tin</button></div>
+          </form>
+        `);
       }
 
-      function bindTradingViewEvents() {
-        const iframe = document.getElementById('tv-iframe');
-        if (!iframe) return;
-        const symIn = document.getElementById('tv-sym-in');
-        const symForm = document.getElementById('f-tv-sym');
-        const extLink = document.getElementById('tv-ext-link');
-        const activeLabel = document.getElementById('tv-active-sym-label');
-        const btnTall = document.getElementById('btn-tv-tall');
-        const btnToggleDock = document.getElementById('btn-tv-toggle-dock');
-        const dockEl = document.getElementById('tv-quick-dock');
-
-        const applyTvChart = (nextSym, nextTf) => {
-          tvSymbol = nextSym || 'BINANCE:BTCUSDT.P';
-          tvInterval = nextTf || '15';
-          iframe.src = buildTvEmbedUrl(tvSymbol, tvInterval);
-          if (extLink) extLink.href = buildTvExternalUrl(tvSymbol, tvInterval);
-          const coin = extractCoinFromTvSymbol(tvSymbol);
-          if (symIn) symIn.value = coin;
-          if (activeLabel) {
-            const tfLabel = TV_TIMEFRAMES.find(t => t.val === tvInterval)?.label || tvInterval;
-            activeLabel.textContent = `${tvSymbol} · ${tfLabel}`;
-          }
-          document.querySelectorAll('[data-tv-sym]').forEach(el => el.classList.toggle('selected', el.dataset.tvSym === tvSymbol));
-          document.querySelectorAll('[data-tv-tf]').forEach(el => el.classList.toggle('selected', el.dataset.tvTf === tvInterval));
-          // Sync coin into the Quick Backtest dock without reloading the iframe
-          draftBt.asset = coin;
-          draftJr.asset = coin;
-          const dockAssetIn = document.getElementById('tv-asset-in');
-          if (dockAssetIn) dockAssetIn.value = coin;
-          document.querySelectorAll('[data-df-asset][data-df-prefix="tv"]').forEach(el => el.classList.toggle('selected', el.dataset.dfAsset === coin));
-        };
-
-        document.querySelectorAll('[data-tv-sym]').forEach(b => {
-          b.addEventListener('click', () => applyTvChart(b.dataset.tvSym, tvInterval));
-        });
-        if (symForm) symForm.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const sym = normalizeTvSymbol(symIn ? symIn.value : '');
-          applyTvChart(sym, tvInterval);
-        });
-        document.querySelectorAll('[data-tv-tf]').forEach(b => {
-          b.addEventListener('click', () => applyTvChart(tvSymbol, b.dataset.tvTf));
-        });
-        if (btnTall) btnTall.addEventListener('click', () => {
-          tvTall = !tvTall;
-          iframe.style.height = tvTall ? '720px' : '540px';
-          btnTall.textContent = tvTall ? 'Thu gọn chart ↕' : 'Mở rộng chart ↕';
-        });
-        if (btnToggleDock) btnToggleDock.addEventListener('click', () => {
-          tvShowQuickBt = !tvShowQuickBt;
-          if (dockEl) dockEl.classList.toggle('hidden', !tvShowQuickBt);
-          btnToggleDock.textContent = tvShowQuickBt ? 'Ẩn khung Backtest' : 'Hiện khung Backtest';
-        });
-        document.querySelectorAll('[data-tv-kind]').forEach(b => {
-          b.addEventListener('click', () => {
-            tvLogKind = b.dataset.tvKind === 'jr' ? 'jr' : 'bt';
-            document.querySelectorAll('[data-tv-kind]').forEach(el => el.classList.toggle('active', el.dataset.tvKind === tvLogKind));
-            const statsEl = document.getElementById('tv-quick-stats');
-            if (statsEl) statsEl.innerHTML = renderTvQuickStatsHtml();
-            const formWrap = document.getElementById('tv-form-wrap');
-            if (formWrap) {
-              formWrap.innerHTML = renderDirectTradeFormHtml(tvLogKind, 'tv');
-              bindDirectTradeForm(tvLogKind, 'tv', refreshTvDockAfterSave);
-            }
-          });
-        });
-
-        bindDirectTradeForm(tvLogKind, 'tv', refreshTvDockAfterSave);
+      function bindEconEvents() {
+        document.querySelectorAll('[data-econ-imp]').forEach(b => b.addEventListener('click', () => {
+          econImpactFilter = b.dataset.econImp; render();
+        }));
+        document.querySelectorAll('[data-econ-asset]').forEach(b => b.addEventListener('click', () => {
+          econAssetFilter = b.dataset.econAsset; render();
+        }));
+        document.querySelectorAll('[data-econ-row]').forEach(row => row.addEventListener('click', () => {
+          const id = row.dataset.econRow;
+          expandedEconId = expandedEconId === id ? null : id;
+          render();
+        }));
+        document.querySelectorAll('[data-econ-save-actual]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.dataset.econSaveActual;
+          const inp = document.querySelector(`[data-econ-actual-in="${id}"]`);
+          if (!inp) return;
+          if (!state.econActuals || typeof state.econActuals !== 'object') state.econActuals = {};
+          state.econActuals[id] = inp.value.trim();
+          saveState(); render(); showToast('Đã cập nhật số liệu Thực tế (Actual)!');
+        }));
+        document.querySelectorAll('[data-econ-del]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.dataset.econDel;
+          state.customEconEvents = (state.customEconEvents || []).filter(e => e.id !== id);
+          if (expandedEconId === id) expandedEconId = null;
+          saveState(); render(); showToast('Đã xóa tin tự thêm.');
+        }));
+        const btnAddEcon = document.getElementById('btn-add-econ');
+        if (btnAddEcon) btnAddEcon.addEventListener('click', openAddEconModal);
       }
 
       function bindGardenGridClicks() {
@@ -4594,7 +5038,7 @@
         }));
         bindGardenGridClicks();
 
-        if (activeTab === 'tv') bindTradingViewEvents();
+        if (activeTab === 'econ') bindEconEvents();
         if (activeTab === 'stats' && statsSubTab !== 'dailylog') {
           bindDirectTradeForm(statsSubTab === 'journal' ? 'jr' : 'bt', 'st', () => render());
         }
@@ -4654,6 +5098,29 @@
           const steps = String(fd.get('steps') || '').split('\n').map(s => s.trim()).filter(Boolean);
           state.strategies.push({ id: code, code, name: String(fd.get('name')).trim(), chartType: 'bos_msb', when: String(fd.get('when')).trim(), target: 'Mục tiêu: 2R+ · Intraday', steps: steps.length ? steps : ['Đợi tín hiệu xác nhận'], invalidation: String(fd.get('invalidation')).trim() });
           awardXp(30, `Đã thêm chiến lược ${code}`); closeModal(); render();
+        } else if (e.target.id === 'f-new-econ') {
+          e.preventDefault(); const fd = new FormData(e.target);
+          const ev = {
+            id: 'ec-custom-' + Date.now(),
+            isCustom: true,
+            date: String(fd.get('date') || todayKey()),
+            timeVn: String(fd.get('timeVn') || '20:30').trim(),
+            currency: 'USD',
+            impact: String(fd.get('impact') || 'HIGH'),
+            assets: ['CRYPTO', 'XAUUSD'],
+            titleEn: String(fd.get('titleEn') || '').trim(),
+            titleVi: String(fd.get('titleVi') || '').trim(),
+            forecast: String(fd.get('forecast') || '—').trim(),
+            previous: String(fd.get('previous') || '—').trim(),
+            actual: '',
+            summary: String(fd.get('summary') || 'Sự kiện vĩ mô tự thêm để theo dõi trước phiên giao dịch.').trim(),
+            ifHigher: 'Cao hơn dự báo → USD & Lợi suất Mỹ thường tăng → Gây áp lực ngắn hạn lên Crypto & XAUUSD.',
+            ifLower: 'Thấp hơn dự báo → USD & Lợi suất Mỹ hạ nhiệt → Thường hỗ trợ Crypto & XAUUSD tăng.'
+          };
+          if (!Array.isArray(state.customEconEvents)) state.customEconEvents = [];
+          state.customEconEvents.push(ev);
+          expandedEconId = ev.id;
+          saveState(); closeModal(); render(); showToast('Đã thêm lịch tin kinh tế mới!');
         }
       });
 
