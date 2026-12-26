@@ -193,7 +193,7 @@
   </style>
 </head>
 <body class="antialiased m-0 p-0">
-  <div class="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
     <!-- Compact Sleek Flora Status Header -->
     <header class="card rounded-2xl p-3.5 sm:p-4 space-y-3">
@@ -253,12 +253,13 @@
       </div>
     </header>
 
-    <!-- Clear 4-Tab Switcher with Dedicated Khu Vườn 100 Cây Tab -->
-    <nav class="card rounded-xl p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="tablist">
+    <!-- Clear 5-Tab Switcher with Dedicated Khu Vườn & TradingView Tabs -->
+    <nav class="card rounded-xl p-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5" role="tablist">
       <button class="tab-pill active text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="daily" role="tab">Journal 7 Bước</button>
       <button id="nav-garden-btn" class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="garden" role="tab">🌱 Khu Vườn (0/100)</button>
+      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="tv" role="tab">📈 TradingView</button>
       <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="learn" role="tab">Bài Học &amp; TA</button>
-      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="stats" role="tab">Sổ Backtest</button>
+      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer col-span-2 sm:col-span-1" data-tab="stats" role="tab">Sổ Backtest</button>
     </nav>
 
     <!-- Active Screen -->
@@ -2013,25 +2014,7 @@
         return { mount, stop, syncImmediate, triggerWater, triggerWave };
       })();
 
-      const IMPORTED_AMT_BT = [
-        { id: 'gs-1', asset: 'BTC', tradeDate: 'AMT BT #1', strategyId: 'S4', entry: 24906, sl: 25384, exit: 23538, note: 'Từ sheet AMT BT' },
-        { id: 'gs-2', asset: 'BTC', tradeDate: 'AMT BT #2', strategyId: 'S4', entry: 23544, sl: 23074, exit: 23074, note: 'Từ sheet AMT BT' },
-        { id: 'gs-3', asset: 'BTC', tradeDate: 'AMT BT #3', strategyId: 'S4', entry: 21662, sl: 22139, exit: 20775, note: 'Từ sheet AMT BT' },
-        { id: 'gs-4', asset: 'BTC', tradeDate: 'AMT BT #4', strategyId: 'S4', entry: 20187, sl: 20655, exit: 18564, note: 'Từ sheet AMT BT' },
-        { id: 'gs-5', asset: 'BTC', tradeDate: 'AMT BT #5', strategyId: 'S4', entry: 20187, sl: 20655, exit: 20655, note: 'Từ sheet AMT BT' },
-        { id: 'gs-6', asset: 'BTC', tradeDate: 'AMT BT #6', strategyId: 'S4', entry: 21033, sl: 21512, exit: 19993, note: 'Từ sheet AMT BT' },
-        { id: 'gs-7', asset: 'BTC', tradeDate: 'AMT BT #7', strategyId: 'S4', entry: 16198, sl: 15729, exit: 15729, note: 'Từ sheet AMT BT' },
-        { id: 'gs-8', asset: 'BTC', tradeDate: 'AMT BT #8', strategyId: 'S4', entry: 17336, sl: 17808, exit: 16716, note: 'Từ sheet AMT BT' },
-        { id: 'gs-9', asset: 'BTC', tradeDate: 'AMT BT #9', strategyId: 'S4', entry: 17336, sl: 17808, exit: 17808, note: 'Từ sheet AMT BT' },
-        { id: 'gs-10', asset: 'BTC', tradeDate: 'Day 1', strategyId: 'S4', entry: 23311, sl: 23779, exit: 23779, note: 'Từ sheet AMT BT' },
-        { id: 'gs-11', asset: 'BTC', tradeDate: 'AMT BT #11', strategyId: 'S4', entry: 24913, sl: 25388, exit: 23580, note: 'Từ sheet AMT BT' },
-        { id: 'gs-12', asset: 'BTC', tradeDate: 'AMT BT #12', strategyId: 'S4', entry: 24911, sl: 25388, exit: 23580, note: 'Từ sheet AMT BT' },
-        { id: 'gs-13', asset: 'BTC', tradeDate: 'AMT BT #13', strategyId: 'S4', entry: 21792, sl: 22257, exit: 20769, note: 'Từ sheet AMT BT' },
-        { id: 'gs-14', asset: 'BTC', tradeDate: 'AMT BT #14', strategyId: 'S4', entry: 19614, sl: 19150, exit: 19150, note: 'Từ sheet AMT BT' },
-        { id: 'gs-15', asset: 'BTC', tradeDate: 'AMT BT #15', strategyId: 'S4', entry: 46975, sl: 47488, exit: 47488, note: 'Từ sheet AMT BT' },
-        { id: 'gs-16', asset: 'BTC', tradeDate: 'AMT BT #16', strategyId: 'S4', entry: 42562, sl: 42090, exit: 43441, note: 'Từ sheet AMT BT' },
-        { id: 'gs-17', asset: 'BTC', tradeDate: 'AMT BT #17', strategyId: 'S4', entry: 42562, sl: 42090, exit: 43441, note: 'Từ sheet AMT BT' }
-      ];
+      // Clean start: user enters their own Backtest & Real Trades directly inside Sổ Backtest or TradingView!
 
       // Rich module-level educational packs (concepts, real crypto examples, mistakes, quizzes, charts)
       // Combined with lesson-specific overrides so EVERY ONE of the 103 lessons is comprehensive, specific, and visual!
@@ -2621,6 +2604,11 @@
 
       let draftBt = { asset: 'BTC', tradeDate: '', strategyId: 'S4', entry: '', sl: '', exit: '', note: '' };
       let draftJr = { asset: 'BTC', strategyId: 'S4', entry: '', sl: '', exit: '', review: '' };
+      let tvSymbol = 'BINANCE:BTCUSDT.P';
+      let tvInterval = '15';
+      let tvTall = false;
+      let tvShowQuickBt = true;
+      let tvLogKind = 'bt'; // 'bt' | 'jr'
 
       function getTodayJournal() {
         const k = todayKey();
@@ -3495,14 +3483,209 @@
       }
 
       // =========================================================================
-      // 9. TAB 4: SỔ BACKTEST, REAL TRADE & NHẬT KÝ NGÀY
+      // 9. TAB 4: SỔ BACKTEST, REAL TRADE, NHẬT KÝ NGÀY & TAB TRADINGVIEW
       // =========================================================================
+      const TV_PRESET_PAIRS = [
+        { coin: 'BTC', sym: 'BINANCE:BTCUSDT.P' },
+        { coin: 'ETH', sym: 'BINANCE:ETHUSDT.P' },
+        { coin: 'SOL', sym: 'BINANCE:SOLUSDT.P' },
+        { coin: 'BNB', sym: 'BINANCE:BNBUSDT.P' },
+        { coin: 'SUI', sym: 'BINANCE:SUIUSDT.P' },
+        { coin: 'DOGE', sym: 'BINANCE:DOGEUSDT.P' },
+        { coin: 'XRP', sym: 'BINANCE:XRPUSDT.P' }
+      ];
+      const TV_TIMEFRAMES = [
+        { val: '1', label: '1m' },
+        { val: '5', label: '5m' },
+        { val: '15', label: '15m' },
+        { val: '60', label: '1H' },
+        { val: '240', label: '4H' },
+        { val: 'D', label: '1D' }
+      ];
+
+      function normalizeTvSymbol(raw) {
+        const cleaned = String(raw || '').trim().toUpperCase().replace(/[\s/-]+/g, '');
+        if (!cleaned) return 'BINANCE:BTCUSDT.P';
+        if (cleaned.includes(':')) return cleaned;
+        if (cleaned.endsWith('USDT.P')) return `BINANCE:${cleaned}`;
+        if (cleaned.endsWith('USDT')) return `BINANCE:${cleaned}.P`;
+        return `BINANCE:${cleaned}USDT.P`;
+      }
+
+      function extractCoinFromTvSymbol(sym) {
+        const core = String(sym || '').split(':').pop().toUpperCase();
+        const coin = core.replace(/(USDT\.P|USD\.P|PERP|USDT|USD)$/i, '');
+        return coin || 'BTC';
+      }
+
+      function buildTvEmbedUrl(symbol, interval) {
+        const isDark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark');
+        const params = new URLSearchParams({
+          symbol: symbol || 'BINANCE:BTCUSDT.P',
+          interval: interval || '15',
+          hidesidetoolbar: '0',
+          symboledit: '1',
+          saveimage: '1',
+          toolbarbg: isDark ? '18212f' : 'f1f5f9',
+          theme: isDark ? 'dark' : 'light',
+          style: '1',
+          timezone: 'Asia/Ho_Chi_Minh',
+          withdateranges: '1',
+          showpopupbutton: '1',
+          locale: 'vi_VN'
+        });
+        return `https://s.tradingview.com/widgetembed/?${params.toString()}`;
+      }
+
+      function buildTvExternalUrl(symbol, interval) {
+        return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol || 'BINANCE:BTCUSDT.P')}&interval=${encodeURIComponent(interval || '15')}`;
+      }
+
+      function formatQuickPrice(val) {
+        if (!Number.isFinite(val) || val <= 0) return '';
+        const dec = val < 0.01 ? 6 : val < 1 ? 5 : val < 10 ? 4 : val < 1000 ? 2 : 1;
+        return String(Number(val.toFixed(dec)));
+      }
+
+      function renderDirectTradeFormHtml(kind, prefix) {
+        const isBt = kind === 'bt';
+        const draft = isBt ? draftBt : draftJr;
+        const cfg = isBt ? state.btConfig : state.jrConfig;
+        const quickAssets = ['BTC', 'ETH', 'SOL', 'BNB', 'SUI', 'HYPE'];
+        const curAsset = (draft.asset || 'BTC').toUpperCase();
+        const curDate = draft.tradeDate || todayKey();
+        const noteVal = isBt ? (draft.note || '') : (draft.review || '');
+        return `
+          <div class="soft-box rounded-xl p-3.5 sm:p-4 space-y-3" data-direct-form="${prefix}" data-direct-kind="${kind}">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+              <div class="lg:col-span-5 flex flex-wrap items-center gap-1.5">
+                ${quickAssets.map(a => `<button type="button" data-df-asset="${a}" data-df-prefix="${prefix}" class="choice-btn ${curAsset === a ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">${a}</button>`).join('')}
+                <input id="${prefix}-asset-in" type="text" class="input-clean font-mono uppercase !w-20 !py-1.5 !px-2 text-xs" value="${esc(curAsset)}" placeholder="Coin" maxlength="12" title="Nhập mã coin bất kỳ" />
+              </div>
+              <div class="lg:col-span-5">
+                <select id="${prefix}-strat-sel" class="input-clean text-xs sm:text-sm">${state.strategies.map(s => `<option value="${s.id}" ${draft.strategyId === s.id ? 'selected' : ''}>${esc(s.code)} — ${esc(s.name)}</option>`).join('')}${!isBt ? `<option value="OUTSIDE" ${draft.strategyId === 'OUTSIDE' ? 'selected' : ''}>Ngoài Playbook</option>` : ''}</select>
+              </div>
+              <div class="lg:col-span-2">
+                <input id="${prefix}-date-in" type="date" class="input-clean font-mono text-xs" value="${esc(curDate)}" title="Ngày lệnh / Ngày nến backtest" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Entry ($)</label>
+                <input id="${prefix}-entry-in" type="number" step="any" class="input-clean font-mono" value="${esc(draft.entry)}" placeholder="VD: 92500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Stop Loss ($)</label>
+                <input id="${prefix}-sl-in" type="number" step="any" class="input-clean font-mono" value="${esc(draft.sl)}" placeholder="VD: 91800" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label class="text-xs font-semibold">Exit ($)</label>
+                  <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold">
+                    <button type="button" data-df-quick-exit="sl" data-df-prefix="${prefix}" class="underline cursor-pointer" style="color: var(--error);">Hit SL</button>
+                    <span class="text-[var(--muted-foreground)]">·</span>
+                    <button type="button" data-df-quick-exit="2r" data-df-prefix="${prefix}" class="underline cursor-pointer" style="color: var(--success);">+2R</button>
+                    <span class="text-[var(--muted-foreground)]">·</span>
+                    <button type="button" data-df-quick-exit="3r" data-df-prefix="${prefix}" class="underline cursor-pointer" style="color: var(--primary);">+3R</button>
+                  </div>
+                </div>
+                <input id="${prefix}-exit-in" type="number" step="any" class="input-clean font-mono" value="${esc(draft.exit)}" placeholder="VD: 93900" />
+              </div>
+            </div>
+            <div id="${prefix}-live-preview">${renderLiveSheetPreview(draft, cfg)}</div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="${prefix}-note-in" type="text" class="input-clean flex-1" value="${esc(noteVal)}" placeholder="${isBt ? 'Ghi chú ngắn mẫu backtest (VD: Sweep PDL rồi MSB M5)...' : 'Ghi chú lệnh thực chiến / cảm xúc vào lệnh...'}" maxlength="180" />
+              <button id="${prefix}-submit-btn" type="button" class="btn-primary text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0 cursor-pointer">${isBt ? '+ Lưu Backtest (+20 💧)' : '+ Lưu Real Trade (+30 💧)'}</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTvQuickStatsHtml() {
+        const isBt = tvLogKind === 'bt';
+        const list = isBt ? state.backtests : state.journal;
+        const cfg = isBt ? state.btConfig : state.jrConfig;
+        const sum = computeLedgerSummary(list, cfg);
+        return `
+          <span class="font-mono font-bold">${sum.count} lệnh</span>
+          <span class="text-[var(--muted-foreground)]">·</span>
+          <span>WR <strong class="font-mono">${sum.winRatePct.toFixed(0)}%</strong></span>
+          <span class="text-[var(--muted-foreground)]">·</span>
+          <span class="font-mono font-bold" style="color: ${sum.totalR >= 0 ? 'var(--success)' : 'var(--error)'}">${fmtR(sum.totalR)}</span>
+          <span class="text-[var(--muted-foreground)]">·</span>
+          <span class="font-mono font-bold" style="color: ${sum.totalRealPnl >= 0 ? 'var(--success)' : 'var(--error)'}">${fmtUsd(sum.currentBalance)}</span>
+        `;
+      }
+
+      function renderTradingViewTab() {
+        const activeCoin = extractCoinFromTvSymbol(tvSymbol);
+        return `
+          <div class="space-y-4">
+            <section class="card rounded-2xl p-3.5 sm:p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold uppercase tracking-wide mr-1" style="color: var(--primary);">📈 TradingView</span>
+                  ${TV_PRESET_PAIRS.map(p => `<button type="button" data-tv-sym="${p.sym}" class="choice-btn ${tvSymbol === p.sym ? 'selected' : ''} text-xs px-2.5 py-1.5 rounded-lg cursor-pointer">${p.coin}</button>`).join('')}
+                </div>
+                <form id="f-tv-sym" class="flex items-center gap-1.5">
+                  <input id="tv-sym-in" type="text" class="input-clean font-mono uppercase !w-36 sm:!w-44 !py-1.5 !px-2.5 text-xs" value="${esc(activeCoin)}" placeholder="Coin khác (VD: HYPE)" maxlength="32" />
+                  <button type="submit" class="btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Mở Chart</button>
+                </form>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                <div class="flex flex-wrap items-center gap-1">
+                  <span class="text-xs text-[var(--muted-foreground)] mr-1">Khung:</span>
+                  ${TV_TIMEFRAMES.map(tf => `<button type="button" data-tv-tf="${tf.val}" class="choice-btn ${tvInterval === tf.val ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg font-mono cursor-pointer">${tf.label}</button>`).join('')}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button id="btn-tv-tall" type="button" class="btn-secondary text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer">${tvTall ? 'Thu gọn chart ↕' : 'Mở rộng chart ↕'}</button>
+                  <button id="btn-tv-toggle-dock" type="button" class="btn-secondary text-xs font-medium px-2.5 py-1.5 rounded-lg cursor-pointer">${tvShowQuickBt ? 'Ẩn khung Backtest' : 'Hiện khung Backtest'}</button>
+                  <a id="tv-ext-link" href="${buildTvExternalUrl(tvSymbol, tvInterval)}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs font-semibold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1" style="color: var(--primary);">TradingView gốc (Replay) ↗</a>
+                </div>
+              </div>
+            </section>
+
+            <section class="card rounded-2xl overflow-hidden">
+              <iframe
+                id="tv-iframe"
+                src="${buildTvEmbedUrl(tvSymbol, tvInterval)}"
+                class="w-full block border-0 transition-all duration-200"
+                style="height: ${tvTall ? '720px' : '540px'}; background: var(--bg-soft);"
+                allowtransparency="true"
+                allowfullscreen
+                loading="lazy"
+                title="TradingView Live Chart"
+              ></iframe>
+              <div class="px-4 py-2 text-[11px] text-[var(--muted-foreground)] border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+                <span>Mẹo: Dùng thanh công cụ bên trái để vẽ Trendline, Fibo, VAH/VAL/POC &amp; thước đo Long/Short R:R. Nhập lệnh bên dưới <strong>không làm mất hình vẽ</strong> trên chart.</span>
+                <span class="font-mono" id="tv-active-sym-label">${esc(tvSymbol)} · ${esc(TV_TIMEFRAMES.find(t => t.val === tvInterval)?.label || tvInterval)}</span>
+              </div>
+            </section>
+
+            <section id="tv-quick-dock" class="card rounded-2xl p-4 sm:p-5 space-y-3 ${tvShowQuickBt ? '' : 'hidden'}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="soft-box rounded-xl p-1 inline-flex gap-1">
+                    <button type="button" data-tv-kind="bt" class="tab-pill ${tvLogKind === 'bt' ? 'active' : ''} text-xs px-3 py-1.5 cursor-pointer">Ghi Backtest</button>
+                    <button type="button" data-tv-kind="jr" class="tab-pill ${tvLogKind === 'jr' ? 'active' : ''} text-xs px-3 py-1.5 cursor-pointer">Ghi Real Trade</button>
+                  </div>
+                  <div id="tv-quick-stats" class="text-xs soft-box rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 tabular-nums">${renderTvQuickStatsHtml()}</div>
+                </div>
+                <button type="button" data-go-tab="stats" class="btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Xem Sổ Backtest →</button>
+              </div>
+              <div id="tv-form-wrap">${renderDirectTradeFormHtml(tvLogKind, 'tv')}</div>
+            </section>
+          </div>
+        `;
+      }
+
       function renderStatsTab() {
         const isBt = statsSubTab !== 'journal' && statsSubTab !== 'dailylog';
         const isJr = statsSubTab === 'journal';
         const cfg = isBt ? state.btConfig : state.jrConfig;
         const list = isBt ? state.backtests : state.journal;
         const sum = (isBt || isJr) ? computeLedgerSummary(list, cfg) : null;
+        const dj = getTodayJournal();
         const djCount = Object.keys(state.dailyJournals).length;
 
         return `
@@ -3513,11 +3696,24 @@
                 <button type="button" data-stats-sub="journal" class="tab-pill ${isJr ? 'active' : ''} text-xs px-3 py-2 cursor-pointer">Real Trade (${state.journal.length})</button>
                 <button type="button" data-stats-sub="dailylog" class="tab-pill ${statsSubTab === 'dailylog' ? 'active' : ''} text-xs px-3 py-2 cursor-pointer">Nhật Ký Ngày (${djCount})</button>
               </div>
-              ${(isBt || isJr) ? `<button id="btn-cfg-ledger" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">Cài Vốn / Risk / Phí</button>` : ''}
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-go-tab="tv" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">📈 Mở TradingView</button>
+                ${(isBt || isJr) ? `<button id="btn-cfg-ledger" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">Cài Vốn / Risk / Phí</button>` : ''}
+              </div>
             </div>
 
             ${statsSubTab === 'dailylog' ? renderDailyJournalArchive()
               : `
+                <section class="card rounded-2xl p-4 sm:p-5 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 class="text-sm sm:text-base font-bold">${isBt ? 'Nhập Lệnh Backtest Trực Tiếp' : 'Nhập Real Trade Trực Tiếp'}</h2>
+                      <p class="text-xs text-[var(--muted-foreground)]">Điền Entry / SL / Exit hoặc bấm nhanh <strong>Hit SL / +2R / +3R</strong> — tự tính chuẩn công thức Google Sheet &amp; cộng nước tưới cây ngay!</p>
+                    </div>
+                    <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full soft-box tabular-nums">${isBt ? `Hôm nay: ${dj.btCountToday}/${DAILY_BT_GOAL} BT` : `Hôm nay: ${dj.realCountToday} Real`}</span>
+                  </div>
+                  ${renderDirectTradeFormHtml(isBt ? 'bt' : 'jr', 'st')}
+                </section>
                 <section class="card rounded-2xl p-4 sm:p-5 space-y-3">
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -3590,7 +3786,7 @@
       }
 
       function renderLedgerTable(rows, isBt) {
-        if (!rows.length) return `<div class="py-6 text-center text-xs text-[var(--muted-foreground)]">Chưa có lệnh nào. Hoàn thành Bước 5 để ghi lệnh vào đây!</div>`;
+        if (!rows.length) return `<div class="py-6 text-center text-xs text-[var(--muted-foreground)]">Chưa có lệnh nào. Nhập Entry / SL / Exit ở khung phía trên hoặc tab TradingView để lưu lệnh đầu tiên!</div>`;
         const displayRows = [...rows].reverse();
         return `
           <div class="overflow-x-auto">
@@ -3603,10 +3799,14 @@
               <tbody class="divide-y divide-[var(--border)]">
                 ${displayRows.map((r, idx) => {
                   const num = rows.length - idx, dirCol = r.direction === 'Long' ? 'var(--success)' : 'var(--error)', pnlCol = r.realPnl >= 0 ? 'var(--success)' : 'var(--error)';
+                  const noteTxt = isBt ? (r.note || '') : (r.review || '');
                   return `
                     <tr>
                       <td class="py-2.5 pr-2 font-mono text-[var(--muted-foreground)]">${num}</td>
-                      <td class="py-2.5 px-2 whitespace-nowrap"><strong>${esc(r.asset || 'BTC')}</strong> <span class="px-1.5 py-0.5 rounded soft-box font-mono">${esc(r.strategyId || 'S4')}</span></td>
+                      <td class="py-2.5 px-2">
+                        <div class="whitespace-nowrap"><strong>${esc(r.asset || 'BTC')}</strong> <span class="px-1.5 py-0.5 rounded soft-box font-mono">${esc(r.strategyId || 'S4')}</span></div>
+                        <div class="text-[10px] text-[var(--muted-foreground)] truncate max-w-[180px]" title="${esc(noteTxt)}">${esc(r.tradeDate || '')}${noteTxt ? ` · ${esc(noteTxt)}` : ''}</div>
+                      </td>
                       <td class="py-2.5 px-2 font-bold" style="color: ${dirCol}">${esc(r.direction)}</td>
                       <td class="py-2.5 px-2 font-mono">${fmtPrice(r.entry)}</td>
                       <td class="py-2.5 px-2 font-mono">${fmtPrice(r.sl)}</td>
@@ -3930,6 +4130,7 @@
         const root = document.getElementById('screen-root');
         if (activeTab === 'daily') { GardenStage.stop(); root.innerHTML = renderDailyTab(); }
         else if (activeTab === 'garden') { root.innerHTML = renderGardenTab(); }
+        else if (activeTab === 'tv') { GardenStage.stop(); root.innerHTML = renderTradingViewTab(); }
         else if (activeTab === 'learn') { GardenStage.stop(); root.innerHTML = renderLearnTab(); }
         else { GardenStage.stop(); root.innerHTML = renderStatsTab(); }
         bindEvents();
@@ -3937,6 +4138,190 @@
           const cv = document.getElementById('garden-canvas');
           if (cv) GardenStage.mount(cv);
         }
+      }
+
+      function bindDirectTradeForm(kind, prefix, onSaved) {
+        const submitBtn = document.getElementById(`${prefix}-submit-btn`);
+        if (!submitBtn) return;
+        const isBt = kind === 'bt';
+        const draft = isBt ? draftBt : draftJr;
+        const cfg = isBt ? state.btConfig : state.jrConfig;
+        const assetIn = document.getElementById(`${prefix}-asset-in`);
+        const stratSel = document.getElementById(`${prefix}-strat-sel`);
+        const dateIn = document.getElementById(`${prefix}-date-in`);
+        const entryIn = document.getElementById(`${prefix}-entry-in`);
+        const slIn = document.getElementById(`${prefix}-sl-in`);
+        const exitIn = document.getElementById(`${prefix}-exit-in`);
+        const noteIn = document.getElementById(`${prefix}-note-in`);
+        const prevEl = document.getElementById(`${prefix}-live-preview`);
+        const syncAssetButtons = () => {
+          const cur = (draft.asset || '').toUpperCase();
+          document.querySelectorAll(`[data-df-asset][data-df-prefix="${prefix}"]`).forEach(el => {
+            el.classList.toggle('selected', el.dataset.dfAsset === cur);
+          });
+        };
+        const updPrev = () => { if (prevEl) prevEl.innerHTML = renderLiveSheetPreview(draft, cfg); };
+
+        document.querySelectorAll(`[data-df-asset][data-df-prefix="${prefix}"]`).forEach(b => {
+          b.addEventListener('click', () => {
+            draft.asset = b.dataset.dfAsset;
+            if (assetIn) assetIn.value = draft.asset;
+            syncAssetButtons();
+          });
+        });
+        if (assetIn) assetIn.addEventListener('input', (e) => {
+          draft.asset = String(e.target.value || '').trim().toUpperCase();
+          syncAssetButtons();
+        });
+        if (stratSel) stratSel.addEventListener('change', (e) => { draft.strategyId = e.target.value; });
+        if (dateIn) dateIn.addEventListener('change', (e) => { draft.tradeDate = e.target.value; });
+        if (entryIn) entryIn.addEventListener('input', (e) => { draft.entry = e.target.value; updPrev(); });
+        if (slIn) slIn.addEventListener('input', (e) => { draft.sl = e.target.value; updPrev(); });
+        if (exitIn) exitIn.addEventListener('input', (e) => { draft.exit = e.target.value; updPrev(); });
+        if (noteIn) noteIn.addEventListener('input', (e) => {
+          if (isBt) draft.note = e.target.value;
+          else draft.review = e.target.value;
+        });
+
+        document.querySelectorAll(`[data-df-quick-exit][data-df-prefix="${prefix}"]`).forEach(b => {
+          b.addEventListener('click', () => {
+            const mode = b.dataset.dfQuickExit;
+            const en = Number(draft.entry), sl = Number(draft.sl);
+            if (mode === 'sl') {
+              if (!(sl > 0)) return showToast('Nhập Stop Loss trước!', 'warning');
+              draft.exit = String(draft.sl);
+            } else {
+              if (!(en > 0 && sl > 0 && en !== sl)) return showToast('Nhập đủ Entry và Stop Loss trước khi bấm +2R / +3R!', 'warning');
+              const mult = mode === '3r' ? 3 : 2;
+              const target = en + mult * (en - sl);
+              if (!(target > 0)) return showToast('Giá TP tính ra ≤ 0, hãy kiểm tra lại Entry và SL!', 'warning');
+              draft.exit = formatQuickPrice(target);
+            }
+            if (exitIn) exitIn.value = draft.exit;
+            updPrev();
+          });
+        });
+
+        const handleSubmit = () => {
+          const en = Number(draft.entry), sl = Number(draft.sl), ex = Number(draft.exit);
+          if (!(en > 0 && sl > 0 && ex > 0 && en !== sl)) return showToast('Nhập đủ Entry, Stop Loss và Exit (Entry ≠ SL)!', 'warning');
+          const dj = getTodayJournal();
+          const asset = (draft.asset || 'BTC').trim().toUpperCase() || 'BTC';
+          const tradeDate = draft.tradeDate || todayKey();
+          const m = computeTradeMetrics({ entry: en, sl, exit: ex }, cfg);
+          if (isBt) {
+            state.backtests.push({
+              id: 'bt-' + Date.now(), asset, tradeDate, strategyId: draft.strategyId || 'S4',
+              entry: en, sl, exit: ex, note: (draft.note || '').trim()
+            });
+            dj.btCountToday = (dj.btCountToday || 0) + 1;
+            draft.entry = ''; draft.sl = ''; draft.exit = ''; draft.note = '';
+            awardXp(20, `Backtest #${state.backtests.length} (${asset}): ${m.direction} ${fmtR(m.rVal)}`);
+          } else {
+            state.journal.push({
+              id: 'jr-' + Date.now(), isNoTrade: false, asset, tradeDate, strategyId: draft.strategyId || 'S4',
+              entry: en, sl, exit: ex, review: (draft.review || '').trim()
+            });
+            dj.realCountToday = (dj.realCountToday || 0) + 1;
+            draft.entry = ''; draft.sl = ''; draft.exit = ''; draft.review = '';
+            awardXp(30, `Real Trade #${state.journal.length} (${asset}): ${m.direction} ${fmtR(m.rVal)}`);
+          }
+          if (typeof onSaved === 'function') onSaved();
+        };
+
+        submitBtn.addEventListener('click', handleSubmit);
+        [entryIn, slIn, exitIn, noteIn].forEach(inp => {
+          if (inp) inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); handleSubmit(); }
+          });
+        });
+      }
+
+      function refreshTvDockAfterSave() {
+        const statsEl = document.getElementById('tv-quick-stats');
+        if (statsEl) statsEl.innerHTML = renderTvQuickStatsHtml();
+        const entryIn = document.getElementById('tv-entry-in');
+        const slIn = document.getElementById('tv-sl-in');
+        const exitIn = document.getElementById('tv-exit-in');
+        const noteIn = document.getElementById('tv-note-in');
+        const prevEl = document.getElementById('tv-live-preview');
+        if (entryIn) entryIn.value = '';
+        if (slIn) slIn.value = '';
+        if (exitIn) exitIn.value = '';
+        if (noteIn) noteIn.value = '';
+        const draft = tvLogKind === 'bt' ? draftBt : draftJr;
+        const cfg = tvLogKind === 'bt' ? state.btConfig : state.jrConfig;
+        if (prevEl) prevEl.innerHTML = renderLiveSheetPreview(draft, cfg);
+      }
+
+      function bindTradingViewEvents() {
+        const iframe = document.getElementById('tv-iframe');
+        if (!iframe) return;
+        const symIn = document.getElementById('tv-sym-in');
+        const symForm = document.getElementById('f-tv-sym');
+        const extLink = document.getElementById('tv-ext-link');
+        const activeLabel = document.getElementById('tv-active-sym-label');
+        const btnTall = document.getElementById('btn-tv-tall');
+        const btnToggleDock = document.getElementById('btn-tv-toggle-dock');
+        const dockEl = document.getElementById('tv-quick-dock');
+
+        const applyTvChart = (nextSym, nextTf) => {
+          tvSymbol = nextSym || 'BINANCE:BTCUSDT.P';
+          tvInterval = nextTf || '15';
+          iframe.src = buildTvEmbedUrl(tvSymbol, tvInterval);
+          if (extLink) extLink.href = buildTvExternalUrl(tvSymbol, tvInterval);
+          const coin = extractCoinFromTvSymbol(tvSymbol);
+          if (symIn) symIn.value = coin;
+          if (activeLabel) {
+            const tfLabel = TV_TIMEFRAMES.find(t => t.val === tvInterval)?.label || tvInterval;
+            activeLabel.textContent = `${tvSymbol} · ${tfLabel}`;
+          }
+          document.querySelectorAll('[data-tv-sym]').forEach(el => el.classList.toggle('selected', el.dataset.tvSym === tvSymbol));
+          document.querySelectorAll('[data-tv-tf]').forEach(el => el.classList.toggle('selected', el.dataset.tvTf === tvInterval));
+          // Sync coin into the Quick Backtest dock without reloading the iframe
+          draftBt.asset = coin;
+          draftJr.asset = coin;
+          const dockAssetIn = document.getElementById('tv-asset-in');
+          if (dockAssetIn) dockAssetIn.value = coin;
+          document.querySelectorAll('[data-df-asset][data-df-prefix="tv"]').forEach(el => el.classList.toggle('selected', el.dataset.dfAsset === coin));
+        };
+
+        document.querySelectorAll('[data-tv-sym]').forEach(b => {
+          b.addEventListener('click', () => applyTvChart(b.dataset.tvSym, tvInterval));
+        });
+        if (symForm) symForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const sym = normalizeTvSymbol(symIn ? symIn.value : '');
+          applyTvChart(sym, tvInterval);
+        });
+        document.querySelectorAll('[data-tv-tf]').forEach(b => {
+          b.addEventListener('click', () => applyTvChart(tvSymbol, b.dataset.tvTf));
+        });
+        if (btnTall) btnTall.addEventListener('click', () => {
+          tvTall = !tvTall;
+          iframe.style.height = tvTall ? '720px' : '540px';
+          btnTall.textContent = tvTall ? 'Thu gọn chart ↕' : 'Mở rộng chart ↕';
+        });
+        if (btnToggleDock) btnToggleDock.addEventListener('click', () => {
+          tvShowQuickBt = !tvShowQuickBt;
+          if (dockEl) dockEl.classList.toggle('hidden', !tvShowQuickBt);
+          btnToggleDock.textContent = tvShowQuickBt ? 'Ẩn khung Backtest' : 'Hiện khung Backtest';
+        });
+        document.querySelectorAll('[data-tv-kind]').forEach(b => {
+          b.addEventListener('click', () => {
+            tvLogKind = b.dataset.tvKind === 'jr' ? 'jr' : 'bt';
+            document.querySelectorAll('[data-tv-kind]').forEach(el => el.classList.toggle('active', el.dataset.tvKind === tvLogKind));
+            const statsEl = document.getElementById('tv-quick-stats');
+            if (statsEl) statsEl.innerHTML = renderTvQuickStatsHtml();
+            const formWrap = document.getElementById('tv-form-wrap');
+            if (formWrap) {
+              formWrap.innerHTML = renderDirectTradeFormHtml(tvLogKind, 'tv');
+              bindDirectTradeForm(tvLogKind, 'tv', refreshTvDockAfterSave);
+            }
+          });
+        });
+
+        bindDirectTradeForm(tvLogKind, 'tv', refreshTvDockAfterSave);
       }
 
       function bindGardenGridClicks() {
@@ -4182,7 +4567,7 @@
         if (btnNewL) btnNewL.addEventListener('click', openAddLessonModal);
         if (btnNewS) btnNewS.addEventListener('click', openAddStrategyModal);
 
-        // TAB 2 (GARDEN) & TAB 4 (STATS)
+        // TAB 2 (GARDEN), TAB 3 (TRADINGVIEW) & TAB 5 (STATS)
         const btnGardenWater = document.getElementById('btn-garden-water');
         if (btnGardenWater) btnGardenWater.addEventListener('click', () => waterCurrentTree(false));
         const btnGardenWaterAll = document.getElementById('btn-garden-water-all');
@@ -4208,6 +4593,11 @@
           if (wrap) { wrap.innerHTML = renderGarden100GridHtml(); bindGardenGridClicks(); }
         }));
         bindGardenGridClicks();
+
+        if (activeTab === 'tv') bindTradingViewEvents();
+        if (activeTab === 'stats' && statsSubTab !== 'dailylog') {
+          bindDirectTradeForm(statsSubTab === 'journal' ? 'jr' : 'bt', 'st', () => render());
+        }
 
         document.querySelectorAll('[data-stats-sub]').forEach(b => b.addEventListener('click', () => { statsSubTab = b.dataset.statsSub; render(); }));
         document.querySelectorAll('[data-chart-unit]').forEach(b => b.addEventListener('click', () => { chartUnit = b.dataset.chartUnit; render(); }));
