@@ -750,40 +750,65 @@
       }
 
       // =========================================================================
-      // 3B. 100-TREE SEQUENTIAL FLORA ROADMAP & 60FPS CEL-SHADED CHIBI ENGINE
+      // 3B. 100-TREE SEQUENTIAL FRUIT ORCHARD ROADMAP (21 SPECIES) & CHIBI ENGINE
       // =========================================================================
       const FLORA_TREES = [
-        { id: 'lime', name: 'Cây Tròn Xanh Non', zone: 'Đồng', color: '#b87333', light: '#9CE04B', dark: '#67B93A', desc: 'Cây xanh non khởi đầu kèm trái táo đỏ.' },
-        { id: 'pine', name: 'Cây Thông Rừng', zone: 'Bạc', color: '#94a3b8', light: '#57C266', dark: '#33944B', desc: 'Thông xanh kiên định kèm hoa oải hương.' },
-        { id: 'oak', name: 'Cây Sồi Tán Rộng', zone: 'Vàng', color: '#eab308', light: '#82D14B', dark: '#509E36', desc: 'Tán sồi vững chãi của Trader kỷ luật.' },
-        { id: 'cactus', name: 'Xương Rồng Nở Hoa', zone: 'Bạch Kim', color: '#14b8a6', light: '#63C46D', dark: '#3D974B', desc: 'Bền bỉ qua mọi sóng gió và nở hoa vàng.' },
-        { id: 'sakura', name: 'Cây Anh Đào', zone: 'Kim Cương', color: '#38bdf8', light: '#FFD1DC', dark: '#F2A3B8', desc: 'Anh đào dịu mắt với cánh hoa rơi nhẹ.' },
-        { id: 'palm', name: 'Cây Dừa Nhiệt Đới', zone: 'Cao Thủ', color: '#f97316', light: '#7CD64B', dark: '#4BA439', desc: 'Cây dừa tự do nhiệt đới đầy sức sống.' },
-        { id: 'baobab', name: 'Bao Báp Cổ Thụ', zone: 'Thách Đấu', color: '#ef4444', light: '#8AD44D', dark: '#58A334', desc: 'Cổ thụ huyền thoại của Trader Apex.' }
+        // Zone 1: Đồng (1-14)
+        { id: 'apple', emoji: '🍎', name: 'Cây Táo Đỏ', zone: 'Đồng', color: '#b87333', light: '#8EE04B', dark: '#5CB535', trunk: '#A36434', trunkDark: '#7D4921', shape: 'round', fruitType: 'apple', desc: 'Cây táo đỏ sai trĩu quả khởi đầu hành trình.' },
+        { id: 'orange', emoji: '🍊', name: 'Cây Cam Sành', zone: 'Đồng', color: '#b87333', light: '#7CD34C', dark: '#4B9E34', trunk: '#9A5E2F', trunkDark: '#75441E', shape: 'round', fruitType: 'orange', desc: 'Tán xanh đậm bóng mượt điểm đầy cam vàng tươi.' },
+        { id: 'lemon', emoji: '🍋', name: 'Cây Chanh Vàng', zone: 'Đồng', color: '#b87333', light: '#A3E635', dark: '#65A30D', trunk: '#9C6635', trunkDark: '#784A23', shape: 'round', fruitType: 'lemon', desc: 'Chanh vàng thanh mát giúp giữ đầu óc tỉnh táo.' },
+        // Zone 2: Bạc (15-28)
+        { id: 'cherry', emoji: '🍒', name: 'Cây Cherry Đỏ', zone: 'Bạc', color: '#94a3b8', light: '#65D16E', dark: '#3B9E4B', trunk: '#8E5338', trunkDark: '#6B3B25', shape: 'cloud', fruitType: 'cherry', desc: 'Từng cặp quả cherry đỏ mọng treo lúc lỉu trên tán.' },
+        { id: 'peach', emoji: '🍑', name: 'Cây Đào Tiên', zone: 'Bạc', color: '#94a3b8', light: '#7AD96E', dark: '#4AA84B', trunk: '#945B3F', trunkDark: '#6E402A', shape: 'cloud', fruitType: 'peach', desc: 'Quả đào hồng cam ngọt lành của trader kiên nhẫn.' },
+        { id: 'pear', emoji: '🍐', name: 'Cây Lê Vàng', zone: 'Bạc', color: '#94a3b8', light: '#84CC16', dark: '#4D7C0F', trunk: '#966134', trunkDark: '#704622', shape: 'tall', fruitType: 'pear', desc: 'Tán cao thanh thoát trĩu quả lê vàng xanh.' },
+        // Zone 3: Vàng (29-43)
+        { id: 'mango', emoji: '🥭', name: 'Cây Xoài Cát', zone: 'Vàng', color: '#eab308', light: '#6CCB4E', dark: '#3D9634', trunk: '#8F582C', trunkDark: '#693E1C', shape: 'cloud', fruitType: 'mango', desc: 'Tán rộng rậm rạp với những quả xoài vàng cam rủ dài.' },
+        { id: 'banana', emoji: '🍌', name: 'Cây Chuối Tiêu', zone: 'Vàng', color: '#eab308', light: '#84DF4C', dark: '#4FA82E', trunk: '#7BC44B', trunkDark: '#579A32', shape: 'banana', fruitType: 'banana', desc: 'Tàu lá bản to xòe rộng kèm buồng chuối chín vàng.' },
+        { id: 'papaya', emoji: '🍈', name: 'Cây Đu Đủ', zone: 'Vàng', color: '#eab308', light: '#74D14C', dark: '#469C2E', trunk: '#A88255', trunkDark: '#82613B', shape: 'papaya', fruitType: 'papaya', desc: 'Thân thẳng nhiều đốt, chùm quả đu đủ đeo sát ngọn.' },
+        // Zone 4: Bạch Kim (44-58)
+        { id: 'avocado', emoji: '🥑', name: 'Cây Bơ Sáp', zone: 'Bạch Kim', color: '#14b8a6', light: '#65B84B', dark: '#3A8230', trunk: '#8A5630', trunkDark: '#633B1E', shape: 'tall', fruitType: 'avocado', desc: 'Tán xanh ô-liu vững chãi với quả bơ sáp béo ngậy.' },
+        { id: 'pomegranate', emoji: '🌺', name: 'Cây Lựu Đỏ', zone: 'Bạch Kim', color: '#14b8a6', light: '#7CD45B', dark: '#499E38', trunk: '#915938', trunkDark: '#6B3E24', shape: 'cloud', fruitType: 'pomegranate', desc: 'Sai quả lựu đỏ ruby mang lại may mắn và kỷ luật.' },
+        { id: 'guava', emoji: '🍏', name: 'Cây Ổi Xá Lị', zone: 'Bạch Kim', color: '#14b8a6', light: '#86DF63', dark: '#51A83B', trunk: '#A37B5C', trunkDark: '#7D5B41', shape: 'cloud', fruitType: 'guava', desc: 'Quả ổi xanh cốm má hồng tươi giòn thơm lừng.' },
+        // Zone 5: Kim Cương (59-73)
+        { id: 'grape', emoji: '🍇', name: 'Giàn Nho Tím', zone: 'Kim Cương', color: '#38bdf8', light: '#73D154', dark: '#449934', trunk: '#8C5A34', trunkDark: '#694022', shape: 'grape', fruitType: 'grape', desc: 'Giàn gỗ mộc rủ xuống từng chùm nho tím căng mọng.' },
+        { id: 'lychee', emoji: '🔴', name: 'Cây Vải Thiều', zone: 'Kim Cương', color: '#38bdf8', light: '#5EC45A', dark: '#338C38', trunk: '#87512C', trunkDark: '#63391D', shape: 'round', fruitType: 'lychee', desc: 'Tán cổ thụ xanh đậm đỏ rực từng chùm vải thiều.' },
+        { id: 'sakura', emoji: '🌸', name: 'Cây Anh Đào', zone: 'Kim Cương', color: '#38bdf8', light: '#FFD1DC', dark: '#F2A3B8', trunk: '#8C5947', trunkDark: '#6F4334', shape: 'cloud', fruitType: 'sakura', desc: 'Anh đào hồng phấn dịu mắt với cánh hoa bay nhẹ.' },
+        // Zone 6: Cao Thủ (74-88)
+        { id: 'coconut', emoji: '🥥', name: 'Cây Dừa Xiêm', zone: 'Cao Thủ', color: '#f97316', light: '#7CD64B', dark: '#4BA439', trunk: '#B5753C', trunkDark: '#8C5223', shape: 'palm', fruitType: 'coconut', desc: 'Cây dừa nhiệt đới trĩu chùm dừa xiêm ngọt mát.' },
+        { id: 'durian', emoji: '👑', name: 'Cây Sầu Riêng', zone: 'Cao Thủ', color: '#f97316', light: '#68C24E', dark: '#3D8C32', trunk: '#82502B', trunkDark: '#5E381C', shape: 'cloud', fruitType: 'durian', desc: 'Vua trái cây tán lớn treo quả sầu riêng vỏ gai.' },
+        { id: 'dragonfruit', emoji: '🐉', name: 'Cây Thanh Long', zone: 'Cao Thủ', color: '#f97316', light: '#63C46D', dark: '#3D974B', trunk: '#A17C5A', trunkDark: '#7D5C3F', shape: 'dragon', fruitType: 'dragonfruit', desc: 'Trụ thanh long xanh mướt trĩu quả đỏ hồng rực rỡ.' },
+        // Zone 7: Apex (89-100)
+        { id: 'mangosteen', emoji: '💜', name: 'Cây Măng Cụt', zone: 'Thách Đấu', color: '#ef4444', light: '#4ADE80', dark: '#16A34A', trunk: '#7C4829', trunkDark: '#59311A', shape: 'cloud', fruitType: 'mangosteen', desc: 'Nữ hoàng trái cây với quả tím sẫm đài xanh quý phái.' },
+        { id: 'golden_apple', emoji: '✨', name: 'Cây Táo Vàng', zone: 'Thách Đấu', color: '#ef4444', light: '#A3E635', dark: '#65A30D', trunk: '#B07B3C', trunkDark: '#855824', shape: 'round', fruitType: 'golden_apple', desc: 'Cây táo vàng ròng tỏa hào quang của Trader đỉnh cao.' },
+        { id: 'baobab', emoji: '🌳', name: 'Bao Báp Cổ Thụ', zone: 'Thách Đấu', color: '#ef4444', light: '#8AD44D', dark: '#58A334', trunk: '#C7A07C', trunkDark: '#9E7654', shape: 'baobab', fruitType: 'golden_apple', desc: 'Cổ thụ huyền thoại Apex kèm trái vàng rực rỡ.' }
       ];
 
-      // 100 Sequential Trees (#1 -> #100) across 7 Rank Zones: must finish tree #N to unlock & walk to #N+1!
+      const LEGACY_TREE_ALIASES = { lime: 'apple', pine: 'cherry', oak: 'mango', cactus: 'dragonfruit', palm: 'coconut' };
+
+      // 100 Sequential Trees (#1 -> #100) across 7 Rank Zones, cycling 3 fruit/orchard species per zone!
       const GARDEN_ZONES = [
-        { id: 'z1', label: 'Đồng (1–14)', speciesId: 'lime', count: 14, cost: 100, color: '#b87333' },
-        { id: 'z2', label: 'Bạc (15–28)', speciesId: 'pine', count: 14, cost: 140, color: '#94a3b8' },
-        { id: 'z3', label: 'Vàng (29–43)', speciesId: 'oak', count: 15, cost: 180, color: '#eab308' },
-        { id: 'z4', label: 'Bạch Kim (44–58)', speciesId: 'cactus', count: 15, cost: 220, color: '#14b8a6' },
-        { id: 'z5', label: 'Kim Cương (59–73)', speciesId: 'sakura', count: 15, cost: 260, color: '#38bdf8' },
-        { id: 'z6', label: 'Cao Thủ (74–88)', speciesId: 'palm', count: 15, cost: 320, color: '#f97316' },
-        { id: 'z7', label: 'Apex (89–100)', speciesId: 'baobab', count: 12, cost: 400, color: '#ef4444' }
+        { id: 'z1', label: 'Đồng (1–14)', speciesIds: ['apple', 'orange', 'lemon'], count: 14, cost: 100, color: '#b87333' },
+        { id: 'z2', label: 'Bạc (15–28)', speciesIds: ['cherry', 'peach', 'pear'], count: 14, cost: 140, color: '#94a3b8' },
+        { id: 'z3', label: 'Vàng (29–43)', speciesIds: ['mango', 'banana', 'papaya'], count: 15, cost: 180, color: '#eab308' },
+        { id: 'z4', label: 'Bạch Kim (44–58)', speciesIds: ['avocado', 'pomegranate', 'guava'], count: 15, cost: 220, color: '#14b8a6' },
+        { id: 'z5', label: 'Kim Cương (59–73)', speciesIds: ['grape', 'lychee', 'sakura'], count: 15, cost: 260, color: '#38bdf8' },
+        { id: 'z6', label: 'Cao Thủ (74–88)', speciesIds: ['coconut', 'durian', 'dragonfruit'], count: 15, cost: 320, color: '#f97316' },
+        { id: 'z7', label: 'Apex (89–100)', speciesIds: ['mangosteen', 'golden_apple', 'baobab'], count: 12, cost: 400, color: '#ef4444' }
       ];
 
       const GARDEN_100_TREES = [];
       (function build100Trees() {
         let idx = 0;
         GARDEN_ZONES.forEach(z => {
-          const sp = FLORA_TREES.find(t => t.id === z.speciesId) || FLORA_TREES[0];
           z.start = idx;
           for (let i = 0; i < z.count; i++) {
+            const spId = z.speciesIds[i % z.speciesIds.length];
+            const sp = FLORA_TREES.find(t => t.id === spId) || FLORA_TREES[0];
             GARDEN_100_TREES.push({
               index: idx,
               num: idx + 1,
               speciesId: sp.id,
+              emoji: sp.emoji,
               name: sp.name,
               zoneId: z.id,
               zoneLabel: z.label,
@@ -827,7 +852,8 @@
       const TREE_STAGE_NAMES = ['Hạt giống', 'Mầm non', 'Cây con', 'Đang lớn', 'Trưởng thành'];
 
       function getFloraTreeById(id) {
-        return FLORA_TREES.find(t => t.id === id) || FLORA_TREES[0];
+        const mapped = LEGACY_TREE_ALIASES[id] || id;
+        return FLORA_TREES.find(t => t.id === mapped) || FLORA_TREES[0];
       }
 
       function getFloraCharById(id) {
@@ -848,7 +874,58 @@
         return { stage: 0, pct: 0, name: TREE_STAGE_NAMES[0] };
       }
 
-      // Flora flat two-tone geometric SVG tree (used in compact header icon, 100-tree map cards, modals)
+      function renderSvgFruitCluster(fruitType, pts) {
+        return pts.map(([x, y]) => {
+          if (fruitType === 'apple') {
+            return `<g transform="translate(${x},${y})"><circle r="5.2" fill="#EF4444" /><path d="M0 -5.2 A5.2 5.2 0 0 1 0 5.2 Z" fill="#DC2626" /><circle cx="-1.8" cy="-1.6" r="1.4" fill="#FCA5A5" /><path d="M0 -5.2 Q3 -8.5 5 -6 Q3 -4.5 0 -5.2 Z" fill="#4ADE80" /></g>`;
+          }
+          if (fruitType === 'orange') {
+            return `<g transform="translate(${x},${y})"><circle r="5.3" fill="#FB923C" /><path d="M0 -5.3 A5.3 5.3 0 0 1 0 5.3 Z" fill="#EA580C" /><circle cx="-1.8" cy="-1.8" r="1.4" fill="#FED7AA" /><circle cx="0" cy="-5" r="1.2" fill="#15803D" /></g>`;
+          }
+          if (fruitType === 'lemon') {
+            return `<g transform="translate(${x},${y}) rotate(-22)"><ellipse rx="5.8" ry="4.1" fill="#FDE047" /><ellipse cx="-1.5" cy="-1.2" rx="1.8" ry="0.9" fill="#FEF9C3" /></g>`;
+          }
+          if (fruitType === 'cherry') {
+            return `<g transform="translate(${x},${y})"><path d="M-3 3 Q0 -5 1 -7 M3.5 3.5 Q2 -4 1 -7" fill="none" stroke="#15803D" stroke-width="1.3" /><circle cx="-3" cy="3.5" r="3.4" fill="#DC2626" /><circle cx="3.5" cy="4" r="3.4" fill="#B91C1C" /><circle cx="-4" cy="2.5" r="1" fill="#FCA5A5" /><circle cx="2.5" cy="3" r="1" fill="#FCA5A5" /></g>`;
+          }
+          if (fruitType === 'peach') {
+            return `<g transform="translate(${x},${y})"><circle cx="-1.6" cy="0.5" r="4.6" fill="#FB7185" /><circle cx="1.6" cy="0.5" r="4.6" fill="#FDA4AF" /><circle cx="0" cy="2" r="4.2" fill="#FDBA74" opacity="0.65" /><path d="M0 -4 Q3 -7 5 -5 Q2 -3.5 0 -4 Z" fill="#4ADE80" /></g>`;
+          }
+          if (fruitType === 'pear') {
+            return `<g transform="translate(${x},${y})"><path d="M0 -6 C2.5 -6 3 -2 4.5 1 C5.6 4 3.5 6.5 0 6.5 C-3.5 6.5 -5.6 4 -4.5 1 C-3 -2 -2.5 -6 0 -6 Z" fill="#BEF264" /><path d="M0 -6 C2.5 -6 3 -2 4.5 1 C5.6 4 3.5 6.5 0 6.5 Z" fill="#A3E635" /><circle cx="-1.5" cy="2" r="1.2" fill="#ECFCCB" /></g>`;
+          }
+          if (fruitType === 'mango') {
+            return `<g transform="translate(${x},${y}) rotate(18)"><ellipse rx="4.2" ry="6.5" fill="#FBBF24" /><path d="M0 -6.5 A4.2 6.5 0 0 1 0 6.5 Z" fill="#F97316" /><ellipse cx="-1.4" cy="-2" rx="1.1" ry="2.2" fill="#FEF08A" opacity="0.85" /></g>`;
+          }
+          if (fruitType === 'avocado') {
+            return `<g transform="translate(${x},${y})"><path d="M0 -6 C2.5 -6 3.5 -2 4.8 1.5 C5.6 4.5 3.4 6.5 0 6.5 C-3.4 6.5 -5.6 4.5 -4.8 1.5 C-3.5 -2 -2.5 -6 0 -6 Z" fill="#166534" /><circle cx="0" cy="1.8" r="2.2" fill="#84CC16" opacity="0.35" /><circle cx="-1.6" cy="-0.5" r="1.1" fill="#86EFAC" opacity="0.6" /></g>`;
+          }
+          if (fruitType === 'pomegranate') {
+            return `<g transform="translate(${x},${y})"><circle r="5.2" fill="#E11D48" /><path d="M0 -5.2 A5.2 5.2 0 0 1 0 5.2 Z" fill="#BE123C" /><polygon points="-2.5,4.8 0,7.5 2.5,4.8" fill="#9F1239" /><circle cx="-1.8" cy="-1.6" r="1.4" fill="#FDA4AF" /></g>`;
+          }
+          if (fruitType === 'guava') {
+            return `<g transform="translate(${x},${y})"><circle r="5" fill="#A3E635" /><circle cx="1.6" cy="1.2" r="2.8" fill="#FDA4AF" opacity="0.65" /><circle cx="-1.6" cy="-1.6" r="1.3" fill="#ECFCCB" /></g>`;
+          }
+          if (fruitType === 'lychee') {
+            return `<g transform="translate(${x},${y})"><circle cx="-3" cy="1" r="3.4" fill="#EF4444" /><circle cx="3" cy="1" r="3.4" fill="#DC2626" /><circle cx="0" cy="-3.2" r="3.4" fill="#F87171" /></g>`;
+          }
+          if (fruitType === 'durian') {
+            return `<g transform="translate(${x},${y})"><ellipse rx="5.8" ry="6.8" fill="#84CC16" stroke="#4D7C0F" stroke-width="1.2" /><path d="M0 -6.8 A5.8 6.8 0 0 1 0 6.8 Z" fill="#65A30D" /><circle cx="-2" cy="-2" r="1" fill="#FEF08A" /><circle cx="2" cy="1" r="1" fill="#FEF08A" /><circle cx="-1" cy="3" r="1" fill="#FEF08A" /></g>`;
+          }
+          if (fruitType === 'mangosteen') {
+            return `<g transform="translate(${x},${y})"><circle r="5.1" fill="#581C87" /><path d="M0 -5.1 A5.1 5.1 0 0 1 0 5.1 Z" fill="#3B0764" /><ellipse cx="0" cy="-4.6" rx="4" ry="1.8" fill="#4ADE80" /><circle cx="-1.7" cy="-0.8" r="1.3" fill="#C084FC" opacity="0.65" /></g>`;
+          }
+          if (fruitType === 'golden_apple') {
+            return `<g transform="translate(${x},${y})"><circle r="6.8" fill="#FEF08A" opacity="0.35" /><circle r="5.2" fill="#FACC15" /><path d="M0 -5.2 A5.2 5.2 0 0 1 0 5.2 Z" fill="#EAB308" /><circle cx="-1.8" cy="-1.8" r="1.6" fill="#FFFFFF" opacity="0.85" /></g>`;
+          }
+          if (fruitType === 'sakura') {
+            return `<circle cx="${x}" cy="${y}" r="3.2" fill="#FFFFFF" opacity="0.88" />`;
+          }
+          return '';
+        }).join('');
+      }
+
+      // Flora flat two-tone geometric SVG tree (used in compact header icon, 100-tree map cards, collection)
       function renderFloraTreeInner(treeId, stage, isWilted = false) {
         const t = getFloraTreeById(treeId);
         if (isWilted) {
@@ -888,8 +965,8 @@
           return `
             <g class="flora-tree-sway">
               <ellipse cx="60" cy="114" rx="18" ry="3.2" fill="#5A2F0C" opacity="0.25" />
-              <rect x="56.5" y="76" width="3.5" height="38" rx="1.5" fill="#A06233" />
-              <rect x="60" y="76" width="3.5" height="38" rx="1.5" fill="#7F4A22" />
+              <rect x="56.5" y="76" width="3.5" height="38" rx="1.5" fill="${t.trunk}" />
+              <rect x="60" y="76" width="3.5" height="38" rx="1.5" fill="${t.trunkDark}" />
               <path d="M60 44 A22 22 0 0 0 60 88 Z" fill="${t.light}" />
               <path d="M60 44 A22 22 0 0 1 60 88 Z" fill="${t.dark}" />
               <circle cx="52" cy="60" r="3.5" fill="#FFFFFF" opacity="0.22" />
@@ -897,72 +974,130 @@
           `;
         }
 
-        const scale = stage === 3 ? 'translate(60, 114) scale(0.82) translate(-60, -114)' : '';
-        const showFruit = stage === 4;
+        const scale = stage === 3 ? 'translate(60, 114) scale(0.84) translate(-60, -114)' : '';
+        const showFruit = stage >= 3;
+        const full = stage === 4;
         let body = '';
-        if (treeId === 'lime') {
+
+        if (t.shape === 'banana') {
           body = `
-            <rect x="55" y="74" width="5" height="40" rx="2" fill="#A36434" />
-            <rect x="60" y="74" width="5" height="40" rx="2" fill="#804B22" />
-            <path d="M60 18 A34 34 0 0 0 60 86 Z" fill="${t.light}" />
-            <path d="M60 18 A34 34 0 0 1 60 86 Z" fill="${t.dark}" />
-            <circle cx="46" cy="40" r="5" fill="#FFFFFF" opacity="0.22" />
-            ${showFruit ? `<g transform="translate(81, 102)"><path d="M0 0 A7 7 0 0 0 0 12 Z" fill="#EF4444" /><path d="M0 0 A7 7 0 0 1 0 12 Z" fill="#DC2626" /><path d="M0 0 C2 -4 6 -4 5 -1 C4 1 1 1 0 0 Z" fill="#67B93A" /></g>` : ''}
+            <rect x="54" y="64" width="6" height="50" rx="2.5" fill="${t.trunk}" />
+            <rect x="60" y="64" width="6" height="50" rx="2.5" fill="${t.trunkDark}" />
+            <path d="M60 64 C40 46 20 48 16 66 C32 60 45 64 60 66 Z" fill="${t.light}" />
+            <path d="M60 64 C40 34 26 20 32 14 C46 26 55 44 60 64 Z" fill="${t.light}" />
+            <path d="M60 64 C62 32 76 16 88 18 C80 34 72 48 60 64 Z" fill="${t.dark}" />
+            <path d="M60 64 C80 46 100 48 104 66 C88 60 75 64 60 66 Z" fill="${t.dark}" />
+            ${showFruit ? `
+              <g transform="translate(72, 72)">
+                <path d="M-4 -4 Q4 2 2 14" fill="none" stroke="#65A30D" stroke-width="2" />
+                <path d="M-2 2 Q6 6 4 14 Q-1 12 -2 2 Z" fill="#FACC15" />
+                <path d="M2 0 Q10 4 8 13 Q3 11 2 0 Z" fill="#FDE047" />
+                <path d="M5 3 Q13 8 10 16 Q5 14 5 3 Z" fill="#EAB308" />
+                ${full ? `<path d="M-4 8 Q4 12 1 20 Q-4 17 -4 8 Z" fill="#FACC15" />` : ''}
+              </g>
+            ` : ''}
           `;
-        } else if (treeId === 'pine') {
+        } else if (t.shape === 'papaya') {
           body = `
-            <rect x="56" y="88" width="4" height="26" rx="1.5" fill="#9A5B2C" />
-            <rect x="60" y="88" width="4" height="26" rx="1.5" fill="#77421D" />
-            <polygon points="60,14 28,96 60,96" fill="${t.light}" />
-            <polygon points="60,14 92,96 60,96" fill="${t.dark}" />
-            ${showFruit ? `<g transform="translate(34, 96)"><rect x="3" y="4" width="2" height="14" fill="#4D9C4F" /><circle cx="4" cy="4" r="3" fill="#A78BFA" /><circle cx="4" cy="9" r="2.6" fill="#C4B5FD" /></g>` : ''}
+            <rect x="55" y="48" width="5" height="66" rx="2" fill="${t.trunk}" />
+            <rect x="60" y="48" width="5" height="66" rx="2" fill="${t.trunkDark}" />
+            <line x1="55" y1="74" x2="65" y2="74" stroke="#6B4F2E" stroke-width="1.4" opacity="0.55" />
+            <line x1="55" y1="88" x2="65" y2="88" stroke="#6B4F2E" stroke-width="1.4" opacity="0.55" />
+            <line x1="55" y1="100" x2="65" y2="100" stroke="#6B4F2E" stroke-width="1.4" opacity="0.55" />
+            <path d="M60 48 C42 36 26 38 22 50 C36 48 48 49 60 48 Z" fill="${t.light}" />
+            <path d="M60 48 C46 28 36 18 42 14 C52 24 57 35 60 48 Z" fill="${t.light}" />
+            <path d="M60 48 C63 26 73 16 82 18 C75 30 68 38 60 48 Z" fill="${t.dark}" />
+            <path d="M60 48 C78 36 94 38 98 50 C84 48 72 49 60 48 Z" fill="${t.dark}" />
+            ${showFruit ? `
+              <ellipse cx="52" cy="59" rx="4.5" ry="6.8" fill="#84CC16" />
+              <ellipse cx="68" cy="59" rx="4.5" ry="6.8" fill="#FB923C" />
+              ${full ? `<ellipse cx="60" cy="64" rx="4.5" ry="6.8" fill="#FBBF24" />` : ''}
+            ` : ''}
           `;
-        } else if (treeId === 'oak') {
+        } else if (t.shape === 'grape') {
           body = `
-            <rect x="53" y="72" width="7" height="42" rx="2.5" fill="#9D5E2F" />
-            <rect x="60" y="72" width="7" height="42" rx="2.5" fill="#7B451F" />
-            <path d="M60 22 C43 22 36 33 37 44 C26 47 23 64 33 74 C40 81 51 81 60 80 Z" fill="${t.light}" />
-            <path d="M60 22 C77 22 84 33 83 44 C94 47 97 64 87 74 C80 81 69 81 60 80 Z" fill="${t.dark}" />
-            ${showFruit ? `<g transform="translate(77, 102)"><path d="M0 10 A10 10 0 0 0 18 10 Z" fill="#16A34A" /><path d="M2 10 A8 8 0 0 0 16 10 Z" fill="#F87171" /></g>` : ''}
+            <rect x="36" y="46" width="6" height="68" rx="2" fill="${t.trunk}" />
+            <rect x="78" y="46" width="6" height="68" rx="2" fill="${t.trunkDark}" />
+            <rect x="26" y="42" width="68" height="7" rx="3" fill="${t.trunk}" />
+            <path d="M22 44 C24 26 42 20 60 22 C78 20 96 26 98 44 C82 52 38 52 22 44 Z" fill="${t.light}" />
+            <path d="M60 22 C78 20 96 26 98 44 C82 52 68 51 60 50 Z" fill="${t.dark}" />
+            ${showFruit ? `
+              ${(full ? [[44, 54], [60, 56], [76, 54]] : [[48, 54], [72, 54]]).map(([gx, gy]) => `
+                <g transform="translate(${gx},${gy})">
+                  <circle cx="-3.5" cy="0" r="3.1" fill="#7C3AED" /><circle cx="0" cy="0" r="3.1" fill="#8B5CF6" /><circle cx="3.5" cy="0" r="3.1" fill="#6D28D9" />
+                  <circle cx="-2" cy="4.5" r="3" fill="#6D28D9" /><circle cx="2" cy="4.5" r="3" fill="#7C3AED" />
+                  <circle cx="0" cy="8.5" r="2.8" fill="#5B21B6" />
+                </g>
+              `).join('')}
+            ` : ''}
           `;
-        } else if (treeId === 'cactus') {
+        } else if (t.shape === 'palm') {
           body = `
-            <path d="M36 66 C36 58 44 58 44 66 L44 76 L54 76 L54 84 L41 84 C37 84 36 80 36 75 Z" fill="${t.light}" />
-            <path d="M84 58 C84 50 76 50 76 58 L76 68 L66 68 L66 76 L79 76 C83 76 84 72 84 67 Z" fill="${t.dark}" />
-            <path d="M50 114 L50 38 C50 28 60 28 60 28 L60 114 Z" fill="${t.light}" />
-            <path d="M60 114 L60 28 C60 28 70 28 70 38 L70 114 Z" fill="${t.dark}" />
-            ${showFruit ? `<g transform="translate(60, 26)"><circle cx="-5" cy="0" r="4.5" fill="#FACC15" /><circle cx="5" cy="0" r="4.5" fill="#EAB308" /><circle cx="0" cy="-4" r="4.8" fill="#FEF08A" /><circle cx="0" cy="1" r="3" fill="#F97316" /></g>` : ''}
-          `;
-        } else if (treeId === 'sakura') {
-          body = `
-            <rect x="55" y="72" width="5" height="42" rx="2" fill="#8C5947" />
-            <rect x="60" y="72" width="5" height="42" rx="2" fill="#6F4334" />
-            <path d="M60 20 C42 20 36 33 38 42 C25 45 23 64 35 74 C43 80 52 80 60 79 Z" fill="${t.light}" />
-            <path d="M60 20 C78 20 84 33 82 42 C95 45 97 64 85 74 C77 80 68 80 60 79 Z" fill="${t.dark}" />
-            <circle cx="44" cy="46" r="3.5" fill="#FFFFFF" opacity="0.85" />
-            <circle cx="72" cy="40" r="3" fill="#FFFFFF" opacity="0.7" />
-          `;
-        } else if (treeId === 'palm') {
-          body = `
-            <path d="M55 114 Q52 82 59 54 L63 54 Q59 82 63 114 Z" fill="#B5753C" />
-            <path d="M60 114 Q57 82 61 54 L65 54 Q63 82 66 114 Z" fill="#8C5223" />
+            <path d="M55 114 Q52 82 59 54 L63 54 Q59 82 63 114 Z" fill="${t.trunk}" />
+            <path d="M60 114 Q57 82 61 54 L65 54 Q63 82 66 114 Z" fill="${t.trunkDark}" />
             <path d="M61 54 C46 42 29 44 22 57 C34 54 47 55 61 54 Z" fill="${t.light}" />
             <path d="M61 54 C45 34 34 22 36 16 C47 25 56 38 61 54 Z" fill="${t.light}" />
             <path d="M61 54 C60 32 68 18 80 18 C75 30 69 42 61 54 Z" fill="${t.dark}" />
             <path d="M61 54 C76 40 93 43 99 56 C86 53 74 55 61 54 Z" fill="${t.dark}" />
             <path d="M61 54 C74 55 86 64 90 76 C79 68 70 62 61 54 Z" fill="${t.dark}" />
             <path d="M61 54 C48 56 36 65 32 76 C43 68 52 62 61 54 Z" fill="${t.light}" />
-            ${showFruit ? `<circle cx="56" cy="59" r="4.2" fill="#854D0E" /><circle cx="65" cy="59" r="4.2" fill="#713F12" />` : ''}
+            ${showFruit ? `<circle cx="55" cy="59" r="4.6" fill="#65A30D" /><circle cx="65" cy="59" r="4.6" fill="#854D0E" />${full ? `<circle cx="60" cy="64" r="4.6" fill="#713F12" />` : ''}` : ''}
           `;
-        } else {
+        } else if (t.shape === 'dragon') {
           body = `
-            ${showFruit ? `<circle cx="60" cy="48" r="38" fill="#FDE047" opacity="0.18" />` : ''}
-            <path d="M48 114 C49 88 52 68 52 54 L60 54 L60 114 Z" fill="#C7A07C" />
-            <path d="M72 114 C71 88 68 68 68 54 L60 54 L60 114 Z" fill="#9E7654" />
+            <rect x="55" y="48" width="5" height="66" rx="2" fill="${t.trunk}" />
+            <rect x="60" y="48" width="5" height="66" rx="2" fill="${t.trunkDark}" />
+            <path d="M60 44 C44 38 30 50 30 72 C34 72 39 70 40 58 C44 50 52 50 60 50 Z" fill="${t.light}" />
+            <path d="M60 44 C76 38 90 50 90 72 C86 72 81 70 80 58 C76 50 68 50 60 50 Z" fill="${t.dark}" />
+            <path d="M60 34 C48 34 42 42 42 54 L60 54 Z" fill="${t.light}" />
+            <path d="M60 34 C72 34 78 42 78 54 L60 54 Z" fill="${t.dark}" />
+            ${showFruit ? `
+              ${(full ? [[32, 68], [88, 68], [60, 42]] : [[34, 68], [86, 68]]).map(([dx, dy]) => `
+                <g transform="translate(${dx},${dy})">
+                  <ellipse rx="5.2" ry="6.5" fill="#EC4899" />
+                  <path d="M0 -6.5 A5.2 6.5 0 0 1 0 6.5 Z" fill="#DB2777" />
+                  <path d="M-4 -4 L-6 -7 L-1 -5 M4 -4 L6 -7 L1 -5" stroke="#84CC16" stroke-width="1.5" fill="none" />
+                </g>
+              `).join('')}
+            ` : ''}
+          `;
+        } else if (t.shape === 'baobab') {
+          body = `
+            ${full ? `<circle cx="60" cy="48" r="40" fill="#FDE047" opacity="0.2" />` : ''}
+            <path d="M48 114 C49 88 52 68 52 54 L60 54 L60 114 Z" fill="${t.trunk}" />
+            <path d="M72 114 C71 88 68 68 68 54 L60 54 L60 114 Z" fill="${t.trunkDark}" />
             <ellipse cx="38" cy="43" rx="18" ry="8.5" fill="${t.light}" />
             <ellipse cx="82" cy="43" rx="18" ry="8.5" fill="${t.dark}" />
             <path d="M60 22 C43 22 36 31 36 37 L60 37 Z" fill="${t.light}" />
             <path d="M60 22 C77 22 84 31 84 37 L60 37 Z" fill="${t.dark}" />
+            ${showFruit ? renderSvgFruitCluster('golden_apple', full ? [[36, 44], [60, 31], [84, 44]] : [[40, 44], [80, 44]]) : ''}
+          `;
+        } else if (t.shape === 'tall') {
+          body = `
+            <rect x="55" y="76" width="5" height="38" rx="2" fill="${t.trunk}" />
+            <rect x="60" y="76" width="5" height="38" rx="2" fill="${t.trunkDark}" />
+            <path d="M60 14 C42 28 32 54 34 72 C36 84 48 86 60 86 Z" fill="${t.light}" />
+            <path d="M60 14 C78 28 88 54 86 72 C84 84 72 86 60 86 Z" fill="${t.dark}" />
+            ${showFruit ? renderSvgFruitCluster(t.fruitType, full ? [[47, 56], [71, 52], [58, 71], [49, 73], [73, 70]] : [[50, 62], [70, 58]]) : ''}
+          `;
+        } else if (t.shape === 'cloud') {
+          body = `
+            <rect x="53.5" y="72" width="6.5" height="42" rx="2.5" fill="${t.trunk}" />
+            <rect x="60" y="72" width="6.5" height="42" rx="2.5" fill="${t.trunkDark}" />
+            <path d="M60 20 C42 20 36 33 38 42 C25 45 23 64 35 74 C43 80 52 80 60 79 Z" fill="${t.light}" />
+            <path d="M60 20 C78 20 84 33 82 42 C95 45 97 64 85 74 C77 80 68 80 60 79 Z" fill="${t.dark}" />
+            ${showFruit ? renderSvgFruitCluster(t.fruitType, full ? [[42, 54], [60, 40], [77, 52], [50, 68], [72, 68]] : [[45, 56], [73, 54], [60, 44]]) : ''}
+          `;
+        } else {
+          // Round orchard canopy (apple, orange, lemon, lychee, golden_apple)
+          body = `
+            ${t.id === 'golden_apple' && full ? `<circle cx="60" cy="52" r="40" fill="#FDE047" opacity="0.22" />` : ''}
+            <rect x="55" y="74" width="5" height="40" rx="2" fill="${t.trunk}" />
+            <rect x="60" y="74" width="5" height="40" rx="2" fill="${t.trunkDark}" />
+            <path d="M60 18 A34 34 0 0 0 60 86 Z" fill="${t.light}" />
+            <path d="M60 18 A34 34 0 0 1 60 86 Z" fill="${t.dark}" />
+            <circle cx="46" cy="36" r="5" fill="#FFFFFF" opacity="0.2" />
+            ${showFruit ? renderSvgFruitCluster(t.fruitType, full ? [[44, 48], [60, 34], [75, 48], [49, 67], [71, 66]] : [[46, 52], [72, 50], [60, 38]]) : ''}
           `;
         }
 
@@ -1193,15 +1328,15 @@
             c.ellipse(0, 0, 22, 7.5, 0, 0, Math.PI * 2);
             c.fill(); c.stroke();
 
-            // Wooden lock signpost
+            // Wooden lock signpost previewing the upcoming fruit tree
             c.fillStyle = '#D99B58';
             drawRoundedRect(c, -2.5, -28, 5, 28, 2); c.fill(); c.stroke();
             c.fillStyle = '#FFF4DC';
-            drawRoundedRect(c, -22, -46, 44, 20, 6); c.fill(); c.stroke();
+            drawRoundedRect(c, -30, -47, 60, 22, 7); c.fill(); c.stroke();
             c.fillStyle = '#7C4A22';
             c.font = 'bold 11px system-ui, sans-serif';
             c.textAlign = 'center';
-            c.fillText(`🔒 #${num}`, 0, -32);
+            c.fillText(`${sp.emoji} #${num} 🔒`, 0, -32);
             c.restore();
             return;
           }
@@ -1245,7 +1380,7 @@
             c.beginPath(); c.ellipse(12, -28, 11, 6.5, 0.45, 0, Math.PI * 2); c.fill(); c.stroke();
           } else if (stage === 2) {
             // Cute sapling
-            c.fillStyle = '#A06233';
+            c.fillStyle = sp.trunk || '#A06233';
             drawRoundedRect(c, -4.5, -46, 9, 46, 3); c.fill(); c.stroke();
             c.fillStyle = sp.light;
             c.beginPath(); c.arc(0, -56, 23, Math.PI * 0.5, Math.PI * 1.5); c.closePath(); c.fill();
@@ -1253,112 +1388,222 @@
             c.beginPath(); c.arc(0, -56, 23, -Math.PI * 0.5, Math.PI * 0.5); c.closePath(); c.fill();
             c.beginPath(); c.arc(0, -56, 23, 0, Math.PI * 2); c.stroke();
           } else {
-            const sc = stage === 3 ? 0.84 : 1.0;
+            const sc = stage === 3 ? 0.85 : 1.0;
             c.scale(sc, sc);
             const full = stage === 4;
-            if (speciesId === 'pine') {
-              c.fillStyle = '#9A5B2C'; drawRoundedRect(c, -5, -28, 10, 28, 3); c.fill(); c.stroke();
-              c.fillStyle = sp.light; c.beginPath(); c.moveTo(0, -112); c.lineTo(-36, -24); c.lineTo(0, -24); c.closePath(); c.fill();
-              c.fillStyle = sp.dark; c.beginPath(); c.moveTo(0, -112); c.lineTo(36, -24); c.lineTo(0, -24); c.closePath(); c.fill();
-              c.beginPath(); c.moveTo(0, -112); c.lineTo(-36, -24); c.lineTo(36, -24); c.closePath(); c.stroke();
-              if (full) {
-                c.fillStyle = '#A78BFA';
-                c.beginPath(); c.arc(-22, -6, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
-                c.beginPath(); c.arc(-22, -13, 3.8, 0, Math.PI * 2); c.fill(); c.stroke();
-              }
-            } else if (speciesId === 'cactus') {
-              c.fillStyle = sp.light;
-              drawRoundedRect(c, -28, -62, 11, 24, 5.5); c.fill(); c.stroke();
-              drawRoundedRect(c, -22, -46, 15, 9, 4); c.fill(); c.stroke();
-              c.fillStyle = sp.dark;
-              drawRoundedRect(c, 17, -72, 11, 24, 5.5); c.fill(); c.stroke();
-              drawRoundedRect(c, 7, -56, 15, 9, 4); c.fill(); c.stroke();
-              c.fillStyle = sp.light; drawRoundedRect(c, -12, -96, 12, 96, 6); c.fill();
-              c.fillStyle = sp.dark; drawRoundedRect(c, 0, -96, 12, 96, 6); c.fill();
-              drawRoundedRect(c, -12, -96, 24, 96, 11); c.stroke();
-              if (full) {
-                c.fillStyle = '#FACC15';
-                c.beginPath(); c.arc(-5, -99, 5.5, 0, Math.PI * 2); c.arc(5, -99, 5.5, 0, Math.PI * 2); c.arc(0, -104, 6, 0, Math.PI * 2); c.fill(); c.stroke();
-                c.fillStyle = '#F97316'; c.beginPath(); c.arc(0, -99, 3.5, 0, Math.PI * 2); c.fill();
-              }
-            } else if (speciesId === 'palm') {
-              c.fillStyle = '#B5753C';
+
+            const drawCanvasFruits = (fruitType, pts) => {
+              c.save();
+              c.lineWidth = 1.6;
+              c.strokeStyle = INK;
+              pts.forEach(([fx, fy]) => {
+                c.save();
+                c.translate(fx, fy);
+                if (fruitType === 'apple') {
+                  c.fillStyle = '#EF4444'; c.beginPath(); c.arc(0, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FCA5A5'; c.beginPath(); c.arc(-1.8, -1.8, 1.5, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#4ADE80'; c.beginPath(); c.ellipse(2.5, -6, 3.2, 1.6, -0.5, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'orange') {
+                  c.fillStyle = '#FB923C'; c.beginPath(); c.arc(0, 0, 5.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FED7AA'; c.beginPath(); c.arc(-1.8, -1.8, 1.5, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#15803D'; c.beginPath(); c.arc(0, -5.2, 1.4, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'lemon') {
+                  c.rotate(-0.35);
+                  c.fillStyle = '#FDE047'; c.beginPath(); c.ellipse(0, 0, 6.2, 4.3, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FEF9C3'; c.beginPath(); c.ellipse(-1.8, -1.2, 2, 0.9, 0, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'cherry') {
+                  c.strokeStyle = '#15803D'; c.lineWidth = 1.5;
+                  c.beginPath(); c.moveTo(-3.2, 3); c.quadraticCurveTo(0, -5, 1, -7); c.moveTo(3.5, 3.5); c.quadraticCurveTo(2, -4, 1, -7); c.stroke();
+                  c.strokeStyle = INK; c.lineWidth = 1.4;
+                  c.fillStyle = '#DC2626'; c.beginPath(); c.arc(-3.2, 3.5, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#B91C1C'; c.beginPath(); c.arc(3.5, 4, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                } else if (fruitType === 'peach') {
+                  c.fillStyle = '#FB7185'; c.beginPath(); c.arc(0, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FDBA74'; c.beginPath(); c.arc(1.5, 1, 3.2, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#4ADE80'; c.beginPath(); c.ellipse(2.5, -5.6, 3.2, 1.6, -0.4, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'pear') {
+                  c.fillStyle = '#BEF264';
+                  c.beginPath(); c.moveTo(0, -6.5); c.bezierCurveTo(3, -6, 3.5, -2, 5, 1.5); c.bezierCurveTo(6, 5, 3.5, 7, 0, 7); c.bezierCurveTo(-3.5, 7, -6, 5, -5, 1.5); c.bezierCurveTo(-3.5, -2, -3, -6, 0, -6.5); c.closePath(); c.fill(); c.stroke();
+                } else if (fruitType === 'mango') {
+                  c.rotate(0.28);
+                  c.fillStyle = '#FBBF24'; c.beginPath(); c.ellipse(0, 0, 4.6, 7, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#F97316'; c.beginPath(); c.ellipse(1.4, 1.2, 2.2, 4.2, 0, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'avocado') {
+                  c.fillStyle = '#166534';
+                  c.beginPath(); c.moveTo(0, -6.5); c.bezierCurveTo(3, -6, 3.8, -2, 5.2, 1.8); c.bezierCurveTo(6, 5, 3.5, 7, 0, 7); c.bezierCurveTo(-3.5, 7, -6, 5, -5.2, 1.8); c.bezierCurveTo(-3.8, -2, -3, -6, 0, -6.5); c.closePath(); c.fill(); c.stroke();
+                  c.fillStyle = '#86EFAC'; c.beginPath(); c.arc(-1.8, 0, 1.3, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'pomegranate') {
+                  c.fillStyle = '#E11D48'; c.beginPath(); c.arc(0, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#9F1239'; c.beginPath(); c.moveTo(-2.8, 5); c.lineTo(0, 8); c.lineTo(2.8, 5); c.closePath(); c.fill();
+                  c.fillStyle = '#FDA4AF'; c.beginPath(); c.arc(-1.8, -1.6, 1.5, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'guava') {
+                  c.fillStyle = '#A3E635'; c.beginPath(); c.arc(0, 0, 5.3, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FDA4AF'; c.beginPath(); c.arc(1.5, 1.2, 2.6, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'lychee') {
+                  c.fillStyle = '#EF4444'; c.beginPath(); c.arc(-3.2, 1.2, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#DC2626'; c.beginPath(); c.arc(3.2, 1.2, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#F87171'; c.beginPath(); c.arc(0, -3.2, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                } else if (fruitType === 'durian') {
+                  c.fillStyle = '#84CC16'; c.beginPath(); c.ellipse(0, 0, 6.2, 7.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FEF08A';
+                  c.beginPath(); c.arc(-2.2, -2, 1.1, 0, Math.PI * 2); c.arc(2.2, 0.5, 1.1, 0, Math.PI * 2); c.arc(-1, 3, 1.1, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'mangosteen') {
+                  c.fillStyle = '#581C87'; c.beginPath(); c.arc(0, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#4ADE80'; c.beginPath(); c.ellipse(0, -5, 4.4, 2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                } else if (fruitType === 'golden_apple') {
+                  c.fillStyle = 'rgba(254, 240, 138, 0.45)'; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill();
+                  c.fillStyle = '#FACC15'; c.beginPath(); c.arc(0, 0, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+                  c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(-1.8, -1.8, 1.6, 0, Math.PI * 2); c.fill();
+                } else if (fruitType === 'sakura') {
+                  c.fillStyle = '#FFFFFF'; c.beginPath(); c.arc(0, 0, 3.6, 0, Math.PI * 2); c.fill();
+                }
+                c.restore();
+              });
+              c.restore();
+            };
+
+            if (sp.shape === 'banana') {
+              c.fillStyle = sp.trunk; drawRoundedRect(c, -6.5, -58, 13, 58, 4); c.fill(); c.stroke();
+              const leaves = [[-44, -56, sp.light, -26, -78], [-32, -104, sp.light, -16, -88], [32, -104, sp.dark, 16, -88], [44, -56, sp.dark, 26, -78]];
+              leaves.forEach(([lx, ly, col, cx, cy]) => {
+                c.fillStyle = col;
+                c.beginPath(); c.moveTo(0, -58); c.quadraticCurveTo(cx, cy, lx, ly); c.quadraticCurveTo(cx * 0.7, ly + 12, 0, -54); c.closePath(); c.fill(); c.stroke();
+              });
+              // Hanging golden banana bunch
+              c.save(); c.translate(15, -48);
+              c.fillStyle = '#FACC15'; c.lineWidth = 1.8;
+              const banPts = full ? [[0, 0], [5, -2], [9, 3], [-2, 8]] : [[0, 0], [5, -2], [8, 4]];
+              banPts.forEach(([bx, by]) => {
+                c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + 10, by + 4, bx + 6, by + 16); c.quadraticCurveTo(bx - 1, by + 12, bx, by); c.closePath(); c.fill(); c.stroke();
+              });
+              c.restore();
+            } else if (sp.shape === 'papaya') {
+              c.fillStyle = sp.trunk; drawRoundedRect(c, -5.5, -74, 11, 74, 3); c.fill(); c.stroke();
+              c.strokeStyle = 'rgba(74, 48, 22, 0.45)'; c.lineWidth = 1.6;
+              [-22, -38, -54].forEach(ry => { c.beginPath(); c.moveTo(-5, ry); c.lineTo(5, ry); c.stroke(); });
+              c.strokeStyle = INK; c.lineWidth = 2.4;
+              [[-38, -72, sp.light], [-26, -102, sp.light], [26, -102, sp.dark], [38, -72, sp.dark]].forEach(([fx, fy, col]) => {
+                c.fillStyle = col;
+                c.beginPath(); c.moveTo(0, -74); c.quadraticCurveTo(fx * 0.6, fy - 14, fx, fy); c.quadraticCurveTo(fx * 0.45, fy + 6, 0, -70); c.closePath(); c.fill(); c.stroke();
+              });
+              // Papaya fruit cluster tucked right under the crown
+              c.lineWidth = 1.8;
+              c.fillStyle = '#84CC16'; c.beginPath(); c.ellipse(-9, -62, 5.2, 8, 0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+              c.fillStyle = '#FB923C'; c.beginPath(); c.ellipse(9, -62, 5.2, 8, -0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+              if (full) { c.fillStyle = '#FBBF24'; c.beginPath(); c.ellipse(0, -56, 5.2, 8, 0, 0, Math.PI * 2); c.fill(); c.stroke(); }
+            } else if (sp.shape === 'grape') {
+              // Wooden grape trellis & hanging purple grape clusters
+              c.fillStyle = sp.trunk;
+              drawRoundedRect(c, -26, -74, 7, 74, 2.5); c.fill(); c.stroke();
+              drawRoundedRect(c, 19, -74, 7, 74, 2.5); c.fill(); c.stroke();
+              drawRoundedRect(c, -36, -80, 72, 9, 3.5); c.fill(); c.stroke();
+              c.fillStyle = sp.light; c.beginPath(); c.ellipse(-14, -88, 24, 15, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+              c.fillStyle = sp.dark; c.beginPath(); c.ellipse(14, -88, 24, 15, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+              c.fillStyle = sp.light; c.beginPath(); c.ellipse(0, -96, 22, 13, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+              const bunches = full ? [[-17, -68], [0, -66], [17, -68]] : [[-12, -68], [12, -68]];
+              c.lineWidth = 1.4;
+              bunches.forEach(([gx, gy]) => {
+                [[-4, 0, '#7C3AED'], [0, 0, '#8B5CF6'], [4, 0, '#6D28D9'], [-2.2, 5, '#6D28D9'], [2.2, 5, '#7C3AED'], [0, 9.5, '#5B21B6']].forEach(([ox, oy, col]) => {
+                  c.fillStyle = col; c.beginPath(); c.arc(gx + ox, gy + oy, 3.6, 0, Math.PI * 2); c.fill(); c.stroke();
+                });
+              });
+            } else if (sp.shape === 'palm') {
+              c.fillStyle = sp.trunk;
               c.beginPath(); c.moveTo(-6, 0); c.quadraticCurveTo(-10, -40, -2, -74); c.lineTo(5, -74); c.quadraticCurveTo(-1, -40, 5, 0); c.closePath(); c.fill(); c.stroke();
               const fronds = [[-36, -68, sp.light], [-26, -98, sp.light], [26, -98, sp.dark], [38, -68, sp.dark], [28, -48, sp.dark], [-28, -48, sp.light]];
               fronds.forEach(([fx, fy, col]) => {
                 c.fillStyle = col;
                 c.beginPath(); c.moveTo(1, -74); c.quadraticCurveTo(fx * 0.6, fy - 14, fx, fy); c.quadraticCurveTo(fx * 0.45, fy + 6, 1, -74); c.fill(); c.stroke();
               });
-              if (full) {
-                c.fillStyle = '#854D0E';
-                c.beginPath(); c.arc(-4, -67, 5, 0, Math.PI * 2); c.fill(); c.stroke();
-                c.beginPath(); c.arc(6, -67, 5, 0, Math.PI * 2); c.fill(); c.stroke();
-              }
-            } else if (speciesId === 'baobab') {
+              c.fillStyle = '#65A30D'; c.beginPath(); c.arc(-5, -66, 5.2, 0, Math.PI * 2); c.fill(); c.stroke();
+              c.fillStyle = '#854D0E'; c.beginPath(); c.arc(6, -66, 5.2, 0, Math.PI * 2); c.fill(); c.stroke();
+              if (full) { c.fillStyle = '#713F12'; c.beginPath(); c.arc(0.5, -59, 5.2, 0, Math.PI * 2); c.fill(); c.stroke(); }
+            } else if (sp.shape === 'dragon') {
+              // Dragonfruit pillar with arching cactus arms & bright pink dragonfruits
+              c.fillStyle = sp.trunk; drawRoundedRect(c, -6, -74, 12, 74, 3); c.fill(); c.stroke();
+              c.fillStyle = sp.light;
+              c.beginPath(); c.moveTo(0, -76); c.quadraticCurveTo(-32, -84, -32, -46); c.lineTo(-22, -46); c.quadraticCurveTo(-22, -70, 0, -66); c.closePath(); c.fill(); c.stroke();
+              c.fillStyle = sp.dark;
+              c.beginPath(); c.moveTo(0, -76); c.quadraticCurveTo(32, -84, 32, -46); c.lineTo(22, -46); c.quadraticCurveTo(22, -70, 0, -66); c.closePath(); c.fill(); c.stroke();
+              c.fillStyle = sp.light; c.beginPath(); c.ellipse(0, -80, 18, 12, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+              const dPts = full ? [[-28, -50], [28, -50], [0, -86]] : [[-28, -50], [28, -50]];
+              c.lineWidth = 1.6;
+              dPts.forEach(([dx, dy]) => {
+                c.fillStyle = '#EC4899'; c.beginPath(); c.ellipse(dx, dy, 5.8, 7.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+                c.strokeStyle = '#84CC16'; c.beginPath(); c.moveTo(dx - 4, dy - 4); c.lineTo(dx - 7, dy - 8); c.moveTo(dx + 4, dy - 4); c.lineTo(dx + 7, dy - 8); c.stroke();
+                c.strokeStyle = INK;
+              });
+            } else if (sp.shape === 'baobab') {
               if (full) { c.fillStyle = 'rgba(250, 204, 21, 0.22)'; c.beginPath(); c.arc(0, -76, 44, 0, Math.PI * 2); c.fill(); }
-              c.fillStyle = '#C7A07C';
+              c.fillStyle = sp.trunk;
               c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(-11, -36, -9, -68); c.lineTo(9, -68); c.quadraticCurveTo(11, -36, 14, 0); c.closePath(); c.fill(); c.stroke();
               c.fillStyle = sp.light; c.beginPath(); c.ellipse(-24, -76, 20, 10, 0, 0, Math.PI * 2); c.fill(); c.stroke();
               c.fillStyle = sp.dark; c.beginPath(); c.ellipse(24, -76, 20, 10, 0, 0, Math.PI * 2); c.fill(); c.stroke();
               c.fillStyle = sp.light; c.beginPath(); c.ellipse(0, -90, 26, 12, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-            } else {
-              // Lime, Oak, Sakura
-              c.fillStyle = speciesId === 'sakura' ? '#8C5947' : '#A36434';
-              drawRoundedRect(c, -6, -48, 12, 48, 4); c.fill(); c.stroke();
-              if (speciesId === 'lime') {
-                c.fillStyle = sp.light; c.beginPath(); c.arc(0, -74, 34, Math.PI * 0.5, Math.PI * 1.5); c.closePath(); c.fill();
-                c.fillStyle = sp.dark; c.beginPath(); c.arc(0, -74, 34, -Math.PI * 0.5, Math.PI * 0.5); c.closePath(); c.fill();
-                c.beginPath(); c.arc(0, -74, 34, 0, Math.PI * 2); c.stroke();
-                c.fillStyle = 'rgba(255,255,255,0.28)'; c.beginPath(); c.arc(-13, -86, 7, 0, Math.PI * 2); c.fill();
-                if (full) {
-                  c.fillStyle = '#EF4444'; c.beginPath(); c.arc(22, -6, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
-                  c.fillStyle = '#67B93A'; c.beginPath(); c.ellipse(25, -13, 4, 2, -0.5, 0, Math.PI * 2); c.fill();
-                }
-              } else {
-                // Scalloped cloud canopy (Oak / Sakura)
-                const drawCloud = (col, clipSide) => {
-                  c.save();
-                  c.beginPath();
-                  if (clipSide === 'L') c.rect(-55, -125, 55, 110);
-                  else c.rect(0, -125, 55, 110);
-                  c.clip();
-                  c.fillStyle = col;
-                  c.beginPath();
-                  c.arc(-18, -68, 22, 0, Math.PI * 2);
-                  c.arc(18, -68, 22, 0, Math.PI * 2);
-                  c.arc(0, -86, 26, 0, Math.PI * 2);
-                  c.fill();
-                  c.restore();
-                };
-                drawCloud(sp.light, 'L');
-                drawCloud(sp.dark, 'R');
-                // Clean comic outline around cloud canopy
+              drawCanvasFruits('golden_apple', full ? [[-24, -76], [0, -90], [24, -76]] : [[-20, -76], [20, -76]]);
+            } else if (sp.shape === 'tall') {
+              // Pear & Avocado tall teardrop orchard canopy
+              c.fillStyle = sp.trunk; drawRoundedRect(c, -6, -42, 12, 42, 4); c.fill(); c.stroke();
+              const drawDrop = (col, side) => {
+                c.save(); c.beginPath(); c.rect(side === 'L' ? -50 : 0, -125, 50, 100); c.clip();
+                c.fillStyle = col; c.beginPath(); c.moveTo(0, -116); c.bezierCurveTo(-24, -96, -34, -64, -30, -48); c.bezierCurveTo(-26, -34, 26, -34, 30, -48); c.bezierCurveTo(34, -64, 24, -96, 0, -116); c.closePath(); c.fill();
+                c.restore();
+              };
+              drawDrop(sp.light, 'L'); drawDrop(sp.dark, 'R');
+              c.beginPath(); c.moveTo(0, -116); c.bezierCurveTo(-24, -96, -34, -64, -30, -48); c.bezierCurveTo(-26, -34, 26, -34, 30, -48); c.bezierCurveTo(34, -64, 24, -96, 0, -116); c.closePath(); c.stroke();
+              drawCanvasFruits(sp.fruitType, full ? [[-14, -68], [13, -72], [-10, -48], [12, -50], [0, -88]] : [[-12, -62], [12, -60]]);
+            } else if (sp.shape === 'cloud') {
+              // Wide scalloped cloud fruit canopy (Cherry, Peach, Mango, Pomegranate, Guava, Sakura, Durian, Mangosteen)
+              c.fillStyle = sp.trunk; drawRoundedRect(c, -6.5, -48, 13, 48, 4); c.fill(); c.stroke();
+              const drawCloud = (col, clipSide) => {
+                c.save();
                 c.beginPath();
-                c.arc(-18, -68, 22, Math.PI * 0.55, Math.PI * 1.48);
-                c.arc(0, -86, 26, Math.PI * 1.15, Math.PI * 1.85);
-                c.arc(18, -68, 22, -Math.PI * 0.48, Math.PI * 0.45);
-                c.quadraticCurveTo(0, -42, -18, -46);
-                c.closePath(); c.stroke();
-                if (speciesId === 'sakura') {
-                  c.fillStyle = '#FFFFFF';
-                  c.beginPath(); c.arc(-14, -76, 3.8, 0, Math.PI * 2); c.arc(12, -84, 3.4, 0, Math.PI * 2); c.arc(-2, -62, 3, 0, Math.PI * 2); c.fill();
-                }
+                if (clipSide === 'L') c.rect(-55, -125, 55, 110);
+                else c.rect(0, -125, 55, 110);
+                c.clip();
+                c.fillStyle = col;
+                c.beginPath();
+                c.arc(-18, -68, 22, 0, Math.PI * 2);
+                c.arc(18, -68, 22, 0, Math.PI * 2);
+                c.arc(0, -86, 26, 0, Math.PI * 2);
+                c.fill();
+                c.restore();
+              };
+              drawCloud(sp.light, 'L');
+              drawCloud(sp.dark, 'R');
+              c.beginPath();
+              c.arc(-18, -68, 22, Math.PI * 0.55, Math.PI * 1.48);
+              c.arc(0, -86, 26, Math.PI * 1.15, Math.PI * 1.85);
+              c.arc(18, -68, 22, -Math.PI * 0.48, Math.PI * 0.45);
+              c.quadraticCurveTo(0, -42, -18, -46);
+              c.closePath(); c.stroke();
+              drawCanvasFruits(sp.fruitType, full ? [[-20, -68], [0, -90], [20, -68], [-10, -54], [12, -54]] : [[-16, -68], [16, -68], [0, -86]]);
+            } else {
+              // Round orchard canopy (Apple, Orange, Lemon, Lychee, Golden Apple)
+              if (sp.id === 'golden_apple' && full) {
+                c.fillStyle = 'rgba(250, 204, 21, 0.24)'; c.beginPath(); c.arc(0, -74, 42, 0, Math.PI * 2); c.fill();
               }
+              c.fillStyle = sp.trunk; drawRoundedRect(c, -6, -48, 12, 48, 4); c.fill(); c.stroke();
+              c.fillStyle = sp.light; c.beginPath(); c.arc(0, -74, 34, Math.PI * 0.5, Math.PI * 1.5); c.closePath(); c.fill();
+              c.fillStyle = sp.dark; c.beginPath(); c.arc(0, -74, 34, -Math.PI * 0.5, Math.PI * 0.5); c.closePath(); c.fill();
+              c.beginPath(); c.arc(0, -74, 34, 0, Math.PI * 2); c.stroke();
+              c.fillStyle = 'rgba(255,255,255,0.22)'; c.beginPath(); c.arc(-14, -90, 6.5, 0, Math.PI * 2); c.fill();
+              drawCanvasFruits(sp.fruitType, full ? [[-18, -76], [0, -92], [18, -74], [-12, -56], [13, -57]] : [[-15, -74], [15, -72], [0, -90]]);
             }
           }
           c.restore();
 
-          // Cute wooden number badge under/beside the tree
+          // Cute wooden number badge with fruit icon under the tree
           c.save();
           c.fillStyle = stage === 4 ? '#DCFCE7' : '#FFF8E7';
           c.strokeStyle = INK;
           c.lineWidth = 2;
-          drawRoundedRect(c, -26, 8, 52, 18, 9);
+          drawRoundedRect(c, -32, 8, 64, 18, 9);
           c.fill(); c.stroke();
           c.fillStyle = stage === 4 ? '#15803D' : '#5A3214';
           c.font = 'bold 11px system-ui, sans-serif';
           c.textAlign = 'center';
-          c.fillText(stage === 4 ? `#${num} ✓` : `#${num} · ${pct}%`, 0, 21);
+          c.fillText(stage === 4 ? `${sp.emoji} #${num} ✓` : `${sp.emoji} #${num} · ${pct}%`, 0, 21);
           c.restore();
         }
 
@@ -2754,13 +2999,14 @@
         const elXp = document.getElementById('g-stat-xp');
         const elMap = document.getElementById('garden-100-grid-wrap');
 
-        if (elTitle) elTitle.textContent = completed >= 100 ? '🏆 Đã hoàn thành 100/100 cây!' : `Cây #${slot.num} / 100 · ${slot.name} (${st.name})`;
+        const sp = getFloraTreeById(slot.speciesId);
+        if (elTitle) elTitle.textContent = completed >= 100 ? '🏆 Đã hoàn thành 100/100 cây ăn quả!' : `${sp.emoji} Cây #${slot.num} / 100 · ${slot.name} (${st.name})`;
         if (elWaterTxt) elWaterTxt.textContent = completed >= 100 ? '100%' : `${state.treeWater || 0} / ${slot.cost} 💧 (${st.pct}%)`;
-        if (elBar) { elBar.style.width = `${st.pct}%`; elBar.style.backgroundColor = getFloraTreeById(slot.speciesId).dark; }
+        if (elBar) { elBar.style.width = `${st.pct}%`; elBar.style.backgroundColor = sp.dark; }
         if (elBtn) elBtn.textContent = drops > 0 ? `💧 Tưới Cây (-${Math.min(drops, 40)})` : '💧 Tưới Cây (0 💧)';
         if (elBtnAll) { if (drops > 40) elBtnAll.classList.remove('hidden'); else elBtnAll.classList.add('hidden'); }
         if (elCount) elCount.textContent = `${completed} / 100 cây`;
-        if (elXp) elXp.textContent = `${(state.xp || 0).toLocaleString('vi-VN')} 💧`;
+        if (elXp) elXp.textContent = `${drops.toLocaleString('vi-VN')} 💧`;
         if (elMap) {
           elMap.innerHTML = renderGarden100GridHtml();
           bindGardenGridClicks();
@@ -4323,12 +4569,12 @@
               const isDone = t.index < completed;
               const isCur = t.index === completed && completed < 100;
               const isLocked = t.index > completed;
-              const st = isDone ? { stage: 4, pct: 100 } : isCur ? getTreeStage(state.treeWater || 0, t.cost) : { stage: 0, pct: 0 };
+              const st = isDone ? { stage: 4, pct: 100 } : isCur ? getTreeStage(state.treeWater || 0, t.cost) : { stage: 4, pct: 0 };
               const borderStyle = isCur
                 ? `border: 2px solid var(--primary); background-color: color-mix(in srgb, var(--primary) 10%, var(--card));`
                 : isDone
                 ? `border: 1px solid var(--success);`
-                : `opacity: 0.58;`;
+                : `opacity: 0.65;`;
               return `
                 <button type="button" data-garden-slot="${t.index}" class="soft-box rounded-2xl p-2.5 text-center space-y-1 cursor-pointer transition-transform active:scale-95" style="${borderStyle}">
                   <div class="flex items-center justify-between text-xs font-mono">
@@ -4336,9 +4582,9 @@
                     <span>${isDone ? '✓' : isCur ? `${st.pct}%` : '🔒'}</span>
                   </div>
                   <div class="flex justify-center ${isLocked ? 'grayscale opacity-45' : ''}">
-                    ${renderFloraTreeSvg(t.speciesId, isLocked ? 0 : st.stage, isCur && state.hp < 40, 44)}
+                    ${renderFloraTreeSvg(t.speciesId, isLocked ? 4 : st.stage, isCur && state.hp < 40, 46)}
                   </div>
-                  <div class="text-xs font-semibold truncate">${esc(t.name.replace('Cây ', ''))}</div>
+                  <div class="text-xs font-semibold truncate">${t.emoji} ${esc(t.name.replace(/^Cây\s+/, ''))}</div>
                   <div class="text-xs font-mono text-[var(--muted-foreground)]">${isDone ? 'Xong' : isCur ? `${state.treeWater || 0}/${t.cost}💧` : `${t.cost}💧`}</div>
                 </button>
               `;
@@ -4355,6 +4601,7 @@
         const st = completed >= 100 ? { stage: 4, pct: 100, name: 'Hoàn thành 100/100' } : getTreeStage(state.treeWater || 0, slot.cost);
         const drops = Math.max(0, Number(state.waterDrops) || 0);
         const activeZoneId = gardenZoneFilter === 'current' ? slot.zoneId : gardenZoneFilter;
+        const unlockedSpeciesSet = new Set(GARDEN_100_TREES.slice(0, completed).map(t => t.speciesId));
 
         return `
           <div class="space-y-4">
@@ -4362,8 +4609,8 @@
             <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 id="g-cur-title" class="text-sm sm:text-base font-bold">${completed >= 100 ? '🏆 Đã hoàn thành 100/100 cây!' : `Cây #${slot.num} / 100 · ${esc(slot.name)} (${st.name})`}</h2>
-                  <p class="text-xs text-[var(--muted-foreground)]">Tưới đầy 100% Cây #${slot.num} để nhân vật tự động bước sang mở khóa Cây #${Math.min(100, slot.num + 1)}!</p>
+                  <h2 id="g-cur-title" class="text-sm sm:text-base font-bold">${completed >= 100 ? '🏆 Đã hoàn thành 100/100 cây ăn quả!' : `${sp.emoji} Cây #${slot.num} / 100 · ${esc(slot.name)} (${st.name})`}</h2>
+                  <p class="text-xs text-[var(--muted-foreground)]">${esc(sp.desc)} Tưới đầy 100% để mở khóa Cây #${Math.min(100, slot.num + 1)}!</p>
                 </div>
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button id="btn-garden-water" type="button" class="btn-primary text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl cursor-pointer">${drops > 0 ? `💧 Tưới Cây (-${Math.min(drops, 40)})` : '💧 Tưới Cây (0 💧)'}</button>
@@ -4390,9 +4637,9 @@
 
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
                 <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Đã trồng xong</div><div id="g-stat-count" class="text-sm font-bold font-mono mt-0.5">${completed} / 100 cây</div></div>
+                <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Loài quả đã mở</div><div class="text-sm font-bold font-mono mt-0.5" style="color: var(--success);">${unlockedSpeciesSet.size} / ${FLORA_TREES.length} loài</div></div>
                 <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Bậc Rank</div><div class="text-sm font-bold mt-0.5" style="color: ${curRank.cur.color};">${esc(curRank.label)}</div></div>
-                <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Tổng nước đã tưới</div><div id="g-stat-xp" class="text-sm font-bold font-mono mt-0.5" style="color: #0ea5e9;">${(state.xp || 0).toLocaleString('vi-VN')} 💧</div></div>
-                <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Bình nước hiện có</div><div class="text-sm font-bold font-mono mt-0.5" style="color: #0ea5e9;">${drops.toLocaleString('vi-VN')} 💧</div></div>
+                <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Bình nước hiện có</div><div id="g-stat-xp" class="text-sm font-bold font-mono mt-0.5" style="color: #0ea5e9;">${drops.toLocaleString('vi-VN')} 💧</div></div>
               </div>
             </section>
 
@@ -4420,8 +4667,8 @@
             <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-sm font-bold">Hành Trình 100 Cây Tuần Tự (#1 → #100)</h3>
-                  <p class="text-xs text-[var(--muted-foreground)]">Phải tưới xong 100% cây hiện tại mới mở khóa cây tiếp theo.</p>
+                  <h3 class="text-sm font-bold">Hành Trình 100 Cây Ăn Quả Tuần Tự (#1 → #100)</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">Mỗi bậc Rank có 3 loài cây ăn quả luân phiên — tưới xong 100% cây hiện tại để mở khóa cây kế tiếp.</p>
                 </div>
                 <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full soft-box tabular-nums">${completed} / 100</span>
               </div>
@@ -4436,7 +4683,30 @@
               <div id="garden-100-grid-wrap">${renderGarden100GridHtml()}</div>
             </section>
 
-            <!-- 4. Water Bonus Achievements -->
+            <!-- 4. 21-Species Fruit Orchard Collection Showcase -->
+            <section class="card rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold">🍎 Bộ Sưu Tập ${FLORA_TREES.length} Loài Cây Ăn Quả &amp; Cổ Thụ</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">Táo, Cam, Chanh, Cherry, Đào, Lê, Xoài, Chuối, Đu Đủ, Bơ, Lựu, Ổi, Nho, Vải, Dừa, Sầu Riêng, Thanh Long, Măng Cụt, Táo Vàng…</p>
+                </div>
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full soft-box tabular-nums">${unlockedSpeciesSet.size} / ${FLORA_TREES.length} đã thu hoạch</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-2">
+                ${FLORA_TREES.map(t => {
+                  const owned = unlockedSpeciesSet.has(t.id);
+                  return `
+                    <div class="soft-box rounded-xl p-2.5 text-center space-y-1" style="${owned ? 'border-color: var(--success);' : ''}">
+                      <div class="flex justify-center">${renderFloraTreeSvg(t.id, 4, false, 48)}</div>
+                      <div class="text-xs font-bold truncate">${t.emoji} ${esc(t.name.replace(/^Cây\s+/, ''))}</div>
+                      <div class="text-[10px] font-semibold" style="color: ${owned ? 'var(--success)' : t.color};">${owned ? '✓ Đã trồng' : `Bậc ${esc(t.zone)}`}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+
+            <!-- 5. Water Bonus Achievements -->
             <section class="card rounded-2xl p-4 sm:p-5 space-y-3">
               <h3 class="text-sm font-bold">Huy Hiệu Thưởng Nước Lớn</h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
