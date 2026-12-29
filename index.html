@@ -1297,24 +1297,159 @@
       }
 
       // =========================================================================
-      // 3C. 60FPS CEL-SHADED 2.5D GARDEN STAGE ENGINE (WALKING, WATERING, BLOOMING)
+      // 3C. 60FPS CEL-SHADED 2.5D GARDEN STAGE ENGINE (MASTER ORCHARD + RANK PATH)
       // =========================================================================
       const GardenStage = (function () {
         const SPACING = 190;
         const INK = '#241A33';
         let canvas = null, ctx = null, rafId = null, lastTs = 0;
         let simTime = 0;
+        let viewMode = 'panorama'; // 'panorama' (Khu Vườn Tổng - 4 nhân vật đi chăm cây) | 'path' (Đường Leo Rank 40 Bậc)
+        let lastW = 760, lastH = 330;
+
+        // Path-mode state
         let charWorldX = 0, targetWorldX = 0, camX = 0, camZoom = 1;
-        let headYaw = 0.25; // smooth fake-3D head turn: 0 = facing viewer, +0.55 = looking right at tree/path
+        let headYaw = 0.25;
         let bubbleIcon = '', bubbleTimer = 0;
         let mode = 'idle'; // 'idle' | 'water' | 'celebrate' | 'walk' | 'wave'
         let modeTimer = 0;
-        let facing = 1; // 1 = right (facing tree), -1 = left
+        let facing = 1;
         let treeSpringScale = 1, treeSpringVel = 0;
         let activeTreeVisualIdx = 0;
         let particles = [];
         let ripples = [];
         let walkQueue = [];
+
+        // Master Panorama Garden state (4 roaming chibi caretakers + butterflies + plot pop animations)
+        const CARE_JOBS = [
+          { mode: 'water', icon: '💧', verb: 'đang tưới nước cho' },
+          { mode: 'water', icon: '🚿', verb: 'đang phun sương mát cho' },
+          { mode: 'celebrate', icon: '✂️', verb: 'đang tỉa lá & bắt sâu cho' },
+          { mode: 'celebrate', icon: '🌿', verb: 'đang xới đất & bón phân cho' },
+          { mode: 'wave', icon: '💖', verb: 'đang ngắm trái chín trên' }
+        ];
+        let panoAgents = [];
+        let panoButterflies = [];
+        let panoParticles = [];
+        let panoRipples = [];
+        let panoPlotPop = {}; // { [slotIdx]: { scale, vel } }
+
+        function buildPanoPlots(W, H) {
+          const completed = Math.min(TOTAL_TREES, Math.max(0, Number(state.currentTreeIndex) || 0));
+          const curIdx = Math.min(TOTAL_TREES - 1, completed);
+          // Show at least 10 scenic plots (so Day 1 already looks like a living orchard!), growing up to all 40 as you unlock more
+          const visibleCount = Math.min(TOTAL_TREES, Math.max(10, Math.min(TOTAL_TREES, completed + 4)));
+          const rows = visibleCount <= 12 ? 2 : visibleCount <= 24 ? 3 : 4;
+          const perRow = Math.ceil(visibleCount / rows);
+          const plots = [];
+          const yTop = Math.max(122, H * 0.44);
+          const yBot = H - 54;
+          const padX = Math.max(54, Math.min(82, W * 0.095));
+          const spanX = Math.max(180, W - padX * 2);
+
+          for (let i = 0; i < visibleCount; i++) {
+            const r = Math.floor(i / perRow);
+            const c = i % perRow;
+            const rowItems = Math.min(perRow, visibleCount - r * perRow);
+            const tRow = rows > 1 ? r / (rows - 1) : 0.65;
+            const stagger = (r % 2 === 1 && rowItems > 1) ? (spanX / Math.max(2, perRow)) * 0.28 : 0;
+            const fracX = rowItems > 1 ? c / (rowItems - 1) : 0.5;
+            const x = padX + fracX * (spanX - Math.abs(stagger)) + (r % 2 === 1 ? stagger * 0.5 : 0);
+            const y = yTop + tRow * (yBot - yTop) + Math.sin(i * 1.9) * 6;
+            const depthScale = (rows >= 4 ? 0.56 : rows === 3 ? 0.66 : 0.78) + tRow * (rows >= 4 ? 0.22 : 0.24);
+            const slot = GARDEN_100_TREES[i];
+            const isCompleted = i < completed;
+            const isActive = i === curIdx && completed < TOTAL_TREES;
+            const isLocked = i > curIdx;
+            let stage = 0, pct = 0;
+            if (isCompleted) { stage = 4; pct = 100; }
+            else if (isActive) {
+              const st = getTreeStage(state.treeWater || 0, slot.cost);
+              stage = st.stage; pct = st.pct;
+            }
+            plots.push({ i, slot, x, y, depthScale, isCompleted, isActive, isLocked, stage, pct });
+          }
+          return plots;
+        }
+
+        function pickNextPlotForAgent(agent, plots) {
+          if (!plots.length) return null;
+          // Prefer unlocked / planted / active plots so characters actively care for growing & fruiting trees!
+          const unlocked = plots.filter(p => !p.isLocked);
+          const pool = unlocked.length >= 2 ? unlocked : plots.slice(0, Math.min(plots.length, 6));
+          // Slightly favor active tree or different plot than current
+          const candidates = pool.filter(p => p.i !== agent.targetPlotIdx);
+          const list = candidates.length ? candidates : pool;
+          if (Math.random() < 0.35) {
+            const act = plots.find(p => p.isActive);
+            if (act && act.i !== agent.targetPlotIdx) return act;
+          }
+          return list[Math.floor(Math.random() * list.length)];
+        }
+
+        function assignAgentToPlot(agent, plot, forcedJob = null) {
+          if (!plot) return;
+          const side = (agent.x <= plot.x) ? -1 : 1;
+          const offset = (34 + Math.random() * 10) * plot.depthScale;
+          agent.targetPlotIdx = plot.i;
+          agent.tx = Math.max(32, Math.min(lastW - 32, plot.x + side * offset));
+          agent.ty = Math.max(118, Math.min(lastH - 42, plot.y + 4 + (Math.random() - 0.5) * 6));
+          agent.job = forcedJob || CARE_JOBS[Math.floor(Math.random() * CARE_JOBS.length)];
+          agent.aiState = 'walk';
+          agent.mode = 'walk';
+          agent.timer = 0;
+          agent.fxCooldown = 0;
+        }
+
+        function initPanoWorld(W, H) {
+          lastW = W; lastH = H;
+          const plots = buildPanoPlots(W, H);
+          if (panoAgents.length !== FLORA_CHARACTERS.length) {
+            panoAgents = FLORA_CHARACTERS.map((ch, idx) => {
+              const startPlot = plots[idx % Math.max(1, plots.length)] || { i: 0, x: W * (0.2 + idx * 0.2), y: H * 0.68, depthScale: 0.85 };
+              const a = {
+                charId: ch.id,
+                name: ch.name,
+                x: Math.max(40, Math.min(W - 40, startPlot.x + (idx % 2 === 0 ? -36 : 36))),
+                y: Math.max(122, Math.min(H - 46, startPlot.y + 8)),
+                tx: startPlot.x, ty: startPlot.y,
+                targetPlotIdx: startPlot.i,
+                speed: 48 + idx * 5,
+                facing: idx % 2 === 0 ? 1 : -1,
+                headYaw: 0.2,
+                mode: 'idle',
+                aiState: 'care',
+                job: CARE_JOBS[idx % CARE_JOBS.length],
+                timer: 1.2 + idx * 0.75,
+                fxCooldown: 0.2,
+                bubbleIcon: CARE_JOBS[idx % CARE_JOBS.length].icon,
+                bubbleTimer: 2.0,
+                phase: idx * 1.7
+              };
+              return a;
+            });
+          }
+          if (!panoButterflies.length) {
+            const bColors = ['#FDE047', '#F472B6', '#38BDF8', '#C084FC', '#FB923C'];
+            for (let i = 0; i < 5; i++) {
+              panoButterflies.push({
+                x: 60 + Math.random() * Math.max(200, W - 120),
+                y: 80 + Math.random() * Math.max(80, H * 0.45),
+                vx: (Math.random() > 0.5 ? 1 : -1) * (14 + Math.random() * 14),
+                vy: (Math.random() - 0.5) * 10,
+                color: bColors[i % bColors.length],
+                phase: i * 1.3
+              });
+            }
+          }
+        }
+
+        function setViewMode(m) {
+          viewMode = (m === 'path') ? 'path' : 'panorama';
+          if (viewMode === 'path') syncImmediate();
+          else initPanoWorld(lastW, lastH);
+        }
+        function getViewMode() { return viewMode; }
 
         function slotToCharX(idx) { return idx * SPACING - 58; }
         function slotToTreeX(idx) { return idx * SPACING + 34; }
@@ -1338,6 +1473,25 @@
         }
 
         function triggerWave() {
+          if (viewMode === 'panorama') {
+            initPanoWorld(lastW, lastH);
+            panoAgents.forEach((a, idx) => {
+              a.aiState = 'care';
+              a.mode = 'wave';
+              a.timer = 1.8 + idx * 0.15;
+              a.bubbleIcon = idx % 2 === 0 ? '✨' : '💖';
+              a.bubbleTimer = 1.9;
+              for (let k = 0; k < 4; k++) {
+                const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+                panoParticles.push({
+                  kind: 'star', x: a.x + (Math.random() - 0.5) * 18, y: a.y - 46,
+                  vx: Math.cos(ang) * (20 + Math.random() * 24), vy: Math.sin(ang) * (28 + Math.random() * 24),
+                  g: 25, life: 0.85, maxLife: 0.85, color: k % 2 ? '#FACC15' : '#FB7185', size: 3.6 + Math.random() * 1.8
+                });
+              }
+            });
+            return;
+          }
           if (mode === 'walk') return;
           mode = 'wave';
           modeTimer = 1.45;
@@ -1353,6 +1507,45 @@
         }
 
         function triggerWater(prevIdx, nextIdx, bloomedCount) {
+          if (viewMode === 'panorama') {
+            initPanoWorld(lastW, lastH);
+            const plots = buildPanoPlots(lastW, lastH);
+            const targetPlot = plots.find(p => p.i === prevIdx) || plots.find(p => p.isActive) || plots[0];
+            if (targetPlot) {
+              panoPlotPop[targetPlot.i] = { scale: 1, vel: 4.2 };
+              // All 4 chibi caretakers rush over to water/celebrate around the active Rank tree!
+              panoAgents.forEach((a, idx) => {
+                const ang = (idx / panoAgents.length) * Math.PI * 2 + 0.4;
+                const rx = Math.cos(ang) * 40 * targetPlot.depthScale;
+                const ry = Math.sin(ang) * 14 + 5;
+                a.targetPlotIdx = targetPlot.i;
+                a.tx = Math.max(30, Math.min(lastW - 30, targetPlot.x + rx));
+                a.ty = Math.max(118, Math.min(lastH - 42, targetPlot.y + ry));
+                a.job = bloomedCount > 0
+                  ? { mode: 'celebrate', icon: '🌸', verb: 'ăn mừng thu hoạch' }
+                  : { mode: 'water', icon: '💧', verb: 'cùng tưới nước cho' };
+                a.aiState = 'walk';
+                a.mode = 'walk';
+                a.bubbleIcon = bloomedCount > 0 ? '🎉' : '💧';
+                a.bubbleTimer = 2.2;
+              });
+              for (let i = 0; i < (bloomedCount > 0 ? 22 : 14); i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 30 + Math.random() * 60;
+                panoParticles.push({
+                  kind: bloomedCount > 0 ? 'petal' : 'drop',
+                  x: targetPlot.x + (Math.random() - 0.5) * 20,
+                  y: targetPlot.y - 36 - Math.random() * 18,
+                  vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 30,
+                  g: bloomedCount > 0 ? 80 : 180, life: 0.9, maxLife: 0.9,
+                  color: bloomedCount > 0 ? (i % 2 ? '#FACC15' : '#FB7185') : (i % 2 ? '#38BDF8' : '#0EA5E9'),
+                  size: 4 + Math.random() * 2, rot: Math.random() * 6
+                });
+              }
+              panoRipples.push({ x: targetPlot.x, y: targetPlot.y + 2, r: 6, maxR: bloomedCount > 0 ? 52 : 36, life: 0.85, maxLife: 0.85, color: bloomedCount > 0 ? '#FACC15' : '#38BDF8' });
+            }
+            return;
+          }
           if (mode !== 'walk') {
             charWorldX = slotToCharX(prevIdx);
             activeTreeVisualIdx = prevIdx;
@@ -1823,18 +2016,25 @@
           c.restore();
         }
 
-        // Video-Accurate Articulated 3D-Feel Cel-Shaded Chibi Rig (spherical headYaw, bold brows, jaunty walk)
-        function drawChibiCharacter(c, charId, t) {
+        // Video-Accurate Articulated 3D-Feel Cel-Shaded Chibi Rig (supports single hero or multi-caretaker pose)
+        function drawChibiCharacter(c, charId, t, pose = null) {
           const ch = getFloraCharById(charId);
           c.save();
 
-          const walking = mode === 'walk';
-          const watering = mode === 'water';
-          const celebrating = mode === 'celebrate' || mode === 'wave';
+          const pMode = pose ? pose.mode : mode;
+          const pFacing = pose ? pose.facing : facing;
+          const pYaw = pose ? pose.headYaw : headYaw;
+          const pBubbleIcon = pose ? pose.bubbleIcon : bubbleIcon;
+          const pBubbleTimer = pose ? pose.bubbleTimer : bubbleTimer;
+          const pLabel = pose ? pose.label : '';
+
+          const walking = pMode === 'walk';
+          const watering = pMode === 'water';
+          const celebrating = pMode === 'celebrate' || pMode === 'wave';
           const stride = walking ? Math.sin(t * 13.5) : 0;
           const stepLift = walking ? Math.abs(Math.sin(t * 13.5)) * 6.5 : 0;
           const waddleRoll = walking ? Math.sin(t * 13.5) * 0.085 : 0;
-          const jumpY = celebrating ? Math.abs(Math.sin(t * 9.8)) * 17 : 0;
+          const jumpY = celebrating ? Math.abs(Math.sin(t * 9.8)) * (pose ? 10 : 17) : 0;
           const breath = Math.sin(t * 3.2) * 0.024;
           const idleGesture = (!walking && !watering && !celebrating) ? Math.max(0, Math.sin(t * 1.25)) : 0;
           const lean = watering ? 0.14 : walking ? 0.08 + waddleRoll : waddleRoll;
@@ -1845,8 +2045,21 @@
           c.ellipse(5, 3, Math.max(10, 20 - jumpY * 0.35), Math.max(3, 6 - jumpY * 0.12), 0, 0, Math.PI * 2);
           c.fill();
 
+          if (pLabel) {
+            c.save();
+            c.font = 'bold 11px system-ui, sans-serif';
+            const tw = c.measureText(pLabel).width + 12;
+            c.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            c.strokeStyle = INK; c.lineWidth = 1.4;
+            drawRoundedRect(c, -tw / 2, 7, tw, 16, 8); c.fill(); c.stroke();
+            c.fillStyle = INK;
+            c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(pLabel, 0, 15.5);
+            c.restore();
+          }
+
           c.translate(0, -stepLift - jumpY);
-          c.scale(facing * (1 - breath * 0.65), 1 + breath);
+          c.scale(pFacing * (1 - breath * 0.65), 1 + breath);
           c.rotate(lean);
 
           c.strokeStyle = INK;
@@ -1931,13 +2144,13 @@
           // --- 3D SPHERICAL HEAD GROUP (FAKE-3D YAW ROTATION + CEL SHADOW CRESCENT!) ---
           c.save();
           const headTilt = celebrating ? Math.sin(t * 10.5) * 0.11 : watering ? 0.08 : Math.sin(t * 2.1) * 0.045;
-          const fx = headYaw * 10.5; // perspective horizontal shift across spherical head!
+          const fx = pYaw * 10.5; // perspective horizontal shift across spherical head!
           c.translate(0, -66);
           c.rotate(headTilt);
 
           // Side Ear peeking out opposite the turn direction (gives strong 3D volume!)
-          if (Math.abs(headYaw) > 0.12) {
-            const earX = headYaw > 0 ? -20 : 20;
+          if (Math.abs(pYaw) > 0.12) {
+            const earX = pYaw > 0 ? -20 : 20;
             c.fillStyle = ch.skinShade;
             c.beginPath(); c.arc(earX, 2, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
           }
@@ -2096,11 +2309,11 @@
           }
           c.restore();
 
-          // Cute Floating Cel-Shaded Emotion Bubble above head (✨ / 💧 / 🌱)
-          if (bubbleTimer > 0 && bubbleIcon) {
-            const bPop = Math.min(1, bubbleTimer * 4);
+          // Cute Floating Cel-Shaded Emotion Bubble above head (✨ / 💧 / 🌱 / ✂️ / 💖)
+          if (pBubbleTimer > 0 && pBubbleIcon) {
+            const bPop = Math.min(1, pBubbleTimer * 4);
             c.save();
-            c.scale(facing, 1); // keep emoji upright
+            c.scale(pFacing, 1); // keep emoji upright
             c.translate(0, -106 - Math.sin(t * 6) * 3);
             c.scale(bPop, bPop);
             c.fillStyle = '#FFFFFF';
@@ -2108,15 +2321,130 @@
             c.beginPath(); c.arc(0, 0, 14, 0, Math.PI * 2); c.fill(); c.stroke();
             c.font = '14px system-ui, sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText(bubbleIcon, 0, 1);
+            c.fillText(pBubbleIcon, 0, 1);
             c.restore();
           }
 
           c.restore();
         }
 
+        function updatePanorama(dt) {
+          initPanoWorld(lastW, lastH);
+          const plots = buildPanoPlots(lastW, lastH);
+
+          // Update elastic tree pops
+          Object.keys(panoPlotPop).forEach(k => {
+            const pp = panoPlotPop[k];
+            const force = (1 - pp.scale) * 90;
+            pp.vel = (pp.vel + force * dt) * Math.pow(0.08, dt);
+            pp.scale += pp.vel * dt;
+            if (Math.abs(1 - pp.scale) < 0.002 && Math.abs(pp.vel) < 0.01) delete panoPlotPop[k];
+          });
+
+          // Update 4 roaming chibi caretakers
+          panoAgents.forEach((a) => {
+            if (a.bubbleTimer > 0) a.bubbleTimer = Math.max(0, a.bubbleTimer - dt);
+            const plot = plots.find(p => p.i === a.targetPlotIdx) || plots[0];
+
+            if (a.aiState === 'walk') {
+              const dx = a.tx - a.x;
+              const dy = a.ty - a.y;
+              const dist = Math.hypot(dx, dy);
+              if (Math.abs(dx) > 1.5) a.facing = dx >= 0 ? 1 : -1;
+              a.headYaw += (0.48 - a.headYaw) * Math.min(1, dt * 7);
+              if (dist <= a.speed * dt + 2) {
+                a.x = a.tx; a.y = a.ty;
+                a.aiState = 'care';
+                a.mode = (a.job && a.job.mode) || 'water';
+                a.timer = 2.6 + Math.random() * 1.9;
+                a.fxCooldown = 0.15;
+                if (plot) a.facing = (plot.x >= a.x) ? 1 : -1;
+                a.bubbleIcon = (a.job && a.job.icon) || '💧';
+                a.bubbleTimer = a.timer;
+              } else {
+                a.x += (dx / dist) * a.speed * dt;
+                a.y += (dy / dist) * a.speed * dt;
+                if (Math.random() < dt * 4.5) {
+                  panoParticles.push({
+                    kind: 'dust', x: a.x - a.facing * 6, y: a.y + 1,
+                    vx: -a.facing * (8 + Math.random() * 10), vy: -6 - Math.random() * 8,
+                    g: -3, life: 0.4, maxLife: 0.4, color: '#FFF7ED', size: 3.2 + Math.random() * 2
+                  });
+                }
+              }
+            } else {
+              // Performing care action at tree plot
+              const targetYaw = a.mode === 'wave' ? 0.0 : 0.42;
+              a.headYaw += (targetYaw - a.headYaw) * Math.min(1, dt * 6);
+              a.timer -= dt;
+              a.fxCooldown -= dt;
+              if (a.fxCooldown <= 0 && plot) {
+                a.fxCooldown = a.mode === 'water' ? 0.24 : 0.65;
+                if (a.mode === 'water') {
+                  panoParticles.push({
+                    kind: 'drop',
+                    x: a.x + a.facing * 20, y: a.y - 24,
+                    vx: a.facing * (28 + Math.random() * 18), vy: -18 - Math.random() * 14,
+                    g: 165, life: 0.48, maxLife: 0.48,
+                    color: Math.random() > 0.5 ? '#38BDF8' : '#0EA5E9', size: 3.2
+                  });
+                  if (Math.random() < 0.35) {
+                    panoRipples.push({ x: plot.x, y: plot.y + 2, r: 4, maxR: 26 * plot.depthScale, life: 0.6, maxLife: 0.6, color: '#38BDF8' });
+                    if (!panoPlotPop[plot.i]) panoPlotPop[plot.i] = { scale: 1, vel: 1.5 };
+                  }
+                } else {
+                  panoParticles.push({
+                    kind: a.bubbleIcon === '💖' ? 'star' : 'petal',
+                    x: plot.x + (Math.random() - 0.5) * 26, y: plot.y - 34 - Math.random() * 14,
+                    vx: (Math.random() - 0.5) * 24, vy: -18 - Math.random() * 16,
+                    g: 28, life: 0.85, maxLife: 0.85,
+                    color: a.bubbleIcon === '💖' ? '#FB7185' : (Math.random() > 0.5 ? '#4ADE80' : '#FACC15'),
+                    size: 3.6 + Math.random() * 1.6, rot: Math.random() * 6
+                  });
+                }
+              }
+              if (a.timer <= 0) {
+                const nextPlot = pickNextPlotForAgent(a, plots);
+                assignAgentToPlot(a, nextPlot);
+              }
+            }
+          });
+
+          // Update fluttering butterflies
+          panoButterflies.forEach(b => {
+            b.phase += dt * 11;
+            b.x += b.vx * dt;
+            b.y += (b.vy + Math.sin(b.phase * 0.35) * 14) * dt;
+            if (b.x < 18) { b.x = 18; b.vx = Math.abs(b.vx); }
+            if (b.x > lastW - 18) { b.x = lastW - 18; b.vx = -Math.abs(b.vx); }
+            if (b.y < 52) { b.y = 52; b.vy = Math.abs(b.vy) + 4; }
+            if (b.y > lastH - 72) { b.y = lastH - 72; b.vy = -Math.abs(b.vy) - 4; }
+          });
+
+          // Update panorama particles & ripples
+          for (let i = panoParticles.length - 1; i >= 0; i--) {
+            const p = panoParticles[i];
+            p.life -= dt;
+            if (p.life <= 0) { panoParticles.splice(i, 1); continue; }
+            p.vy += (p.g || 0) * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (p.rot != null) p.rot += dt * 4;
+          }
+          for (let i = panoRipples.length - 1; i >= 0; i--) {
+            const r = panoRipples[i];
+            r.life -= dt;
+            if (r.life <= 0) { panoRipples.splice(i, 1); continue; }
+            r.r += (r.maxR - r.r) * Math.min(1, dt * 6);
+          }
+        }
+
         function update(dt) {
           simTime += dt;
+          if (viewMode === 'panorama') {
+            updatePanorama(dt);
+            return;
+          }
           if (bubbleTimer > 0) bubbleTimer = Math.max(0, bubbleTimer - dt);
 
           // Tree elastic spring physics
@@ -2220,17 +2548,247 @@
           }
         }
 
+        function drawPanorama(W, H) {
+          lastW = W; lastH = H;
+          initPanoWorld(W, H);
+          const plots = buildPanoPlots(W, H);
+          const horizonY = Math.round(H * 0.34);
+
+          // 1. Sunny Sky & Warm Sunbeams
+          const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 20);
+          sky.addColorStop(0, '#A5E3FF');
+          sky.addColorStop(0.65, '#E4FAFF');
+          sky.addColorStop(1, '#DDF8E5');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, W, horizonY + 24);
+
+          // Warm corner sun glow
+          const sunGrad = ctx.createRadialGradient(W - 64, 34, 6, W - 64, 34, 72);
+          sunGrad.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+          sunGrad.addColorStop(0.45, 'rgba(254, 249, 195, 0.45)');
+          sunGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+          ctx.fillStyle = sunGrad;
+          ctx.beginPath(); ctx.arc(W - 64, 34, 72, 0, Math.PI * 2); ctx.fill();
+
+          // Drifting clouds
+          const drawPanoCloud = (cx, cy, sc) => {
+            const px = ((cx + simTime * 7.5) % (W + 160)) - 80;
+            ctx.save(); ctx.translate(px, cy); ctx.scale(sc, sc);
+            ctx.fillStyle = 'rgba(255,255,255,0.92)';
+            ctx.beginPath();
+            ctx.arc(-16, 3, 11, 0, Math.PI * 2);
+            ctx.arc(0, -2, 15, 0, Math.PI * 2);
+            ctx.arc(17, 3, 12, 0, Math.PI * 2);
+            ctx.fill(); ctx.restore();
+          };
+          drawPanoCloud(90, 34, 0.85);
+          drawPanoCloud(360, 26, 0.72);
+          drawPanoCloud(610, 42, 0.92);
+
+          // 2. Rolling Distant Hills & Cozy Garden Cottage / Greenhouse
+          ctx.fillStyle = '#8FE097';
+          ctx.beginPath();
+          ctx.moveTo(0, horizonY + 14);
+          for (let x = 0; x <= W + 40; x += 32) {
+            ctx.lineTo(x, horizonY - 10 - Math.sin(x * 0.011 + 0.5) * 14);
+          }
+          ctx.lineTo(W + 40, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+          // Cute cozy garden shed / cottage on far-left hill
+          ctx.save();
+          const hx = Math.max(54, W * 0.11), hy = horizonY - 6;
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+          ctx.fillStyle = '#FFF7E8';
+          drawRoundedRect(ctx, hx - 20, hy - 22, 40, 24, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#F97316';
+          ctx.beginPath(); ctx.moveTo(hx - 25, hy - 20); ctx.lineTo(hx, hy - 38); ctx.lineTo(hx + 25, hy - 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#B45309';
+          drawRoundedRect(ctx, hx - 6, hy - 12, 12, 14, 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#BAE6FD';
+          drawRoundedRect(ctx, hx + 8, hy - 16, 8, 8, 1.5); ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          // Wooden picket fence along back garden edge
+          ctx.save();
+          ctx.fillStyle = '#D99B58'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+          ctx.fillRect(0, horizonY + 4, W, 3.5);
+          for (let fx = 10; fx < W; fx += 34) {
+            drawRoundedRect(ctx, fx, horizonY - 4, 5.5, 16, 1.5); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+
+          // 3. Lush Multi-Tone Master Orchard Meadow
+          const lawn = ctx.createLinearGradient(0, horizonY + 8, 0, H - 24);
+          lawn.addColorStop(0, '#86DF7A');
+          lawn.addColorStop(0.55, '#72CF66');
+          lawn.addColorStop(1, '#5FBD57');
+          ctx.fillStyle = lawn;
+          ctx.fillRect(0, horizonY + 8, W, H - horizonY);
+
+          // Winding cream cobblestone garden path looping gently through the orchard
+          ctx.save();
+          ctx.strokeStyle = '#DFD0B4'; ctx.lineWidth = 28; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-10, H * 0.62);
+          ctx.bezierCurveTo(W * 0.28, H * 0.48, W * 0.66, H * 0.80, W + 10, H * 0.60);
+          ctx.stroke();
+          ctx.strokeStyle = '#F7EFE0'; ctx.lineWidth = 22;
+          ctx.stroke();
+          ctx.restore();
+
+          // Shimmering mini garden pond + lily pads (bottom-right corner)
+          ctx.save();
+          const px = W - 64, py = H - 56;
+          ctx.fillStyle = '#93C5FD'; ctx.strokeStyle = '#3B82F6'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(px, py, 44, 15, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.beginPath(); ctx.ellipse(px - 10 + Math.sin(simTime * 2) * 3, py - 3, 14, 3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#22C55E'; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(px + 14, py + 2, 5.5, 0.3, Math.PI * 1.9); ctx.lineTo(px + 14, py + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#F472B6';
+          ctx.beginPath(); ctx.arc(px + 14, py + 1, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+
+          // Tiny meadow wildflowers
+          const flowerCols = ['#FEF08A', '#FBCFE8', '#FFFFFF', '#FDE68A'];
+          for (let f = 0; f < 16; f++) {
+            const fx = ((f * 97 + 23) % Math.max(200, W - 40)) + 20;
+            const fy = horizonY + 22 + ((f * 53) % Math.max(60, H - horizonY - 58));
+            ctx.fillStyle = flowerCols[f % flowerCols.length];
+            ctx.beginPath(); ctx.arc(fx, fy, 2.4, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Water / bloom ripples on ground
+          panoRipples.forEach(r => {
+            const alpha = Math.max(0, r.life / r.maxLife);
+            ctx.save();
+            ctx.strokeStyle = r.color; ctx.globalAlpha = alpha * 0.82; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          });
+
+          // 4. Y-Sorted 2.5D Render Queue (All Orchard Trees + All 4 Roaming Chibi Caretakers!)
+          const isWilted = state.hp < 40;
+          const renderList = [];
+          plots.forEach(p => renderList.push({ kind: 'tree', y: p.y, data: p }));
+          panoAgents.forEach(a => renderList.push({ kind: 'agent', y: a.y + 3, data: a }));
+          renderList.sort((a, b) => a.y - b.y);
+
+          renderList.forEach(item => {
+            if (item.kind === 'tree') {
+              const p = item.data;
+              const pop = panoPlotPop[p.i] ? panoPlotPop[p.i].scale : 1;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              if (p.isActive) {
+                // Soft golden focus halo under active growing Rank tree
+                const pulse = 1 + Math.sin(simTime * 4) * 0.08;
+                ctx.save();
+                ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.6;
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+                ctx.beginPath(); ctx.ellipse(0, 2, 30 * p.depthScale * pulse, 9.5 * p.depthScale * pulse, 0, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.restore();
+              }
+              const s = p.depthScale * 0.72;
+              ctx.scale(s, s);
+              drawCanvasTree(ctx, p.slot.speciesId, p.stage, p.isActive && isWilted, p.isLocked, p.slot.num, p.pct, pop, simTime);
+              ctx.restore();
+            } else {
+              const a = item.data;
+              const tDepth = Math.max(0, Math.min(1, (a.y - (horizonY + 14)) / Math.max(60, H - horizonY - 56)));
+              const s = 0.48 + tDepth * 0.17;
+              ctx.save();
+              ctx.translate(a.x, a.y);
+              ctx.scale(s, s);
+              drawChibiCharacter(ctx, a.charId, simTime + a.phase, {
+                mode: a.mode,
+                facing: a.facing,
+                headYaw: a.headYaw,
+                bubbleIcon: a.bubbleIcon,
+                bubbleTimer: a.bubbleTimer,
+                label: a.name
+              });
+              ctx.restore();
+            }
+          });
+
+          // 5. Panorama Particles (water droplets, petals, stars, footsteps)
+          panoParticles.forEach(p => {
+            const alpha = Math.max(0, p.life / p.maxLife);
+            ctx.save(); ctx.globalAlpha = alpha; ctx.translate(p.x, p.y);
+            if (p.kind === 'drop') {
+              ctx.fillStyle = p.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.quadraticCurveTo(p.size, p.size * 0.6, 0, p.size); ctx.quadraticCurveTo(-p.size, p.size * 0.6, 0, -p.size); cCloseFillStroke(ctx);
+            } else if (p.kind === 'petal') {
+              ctx.rotate(p.rot || 0); ctx.fillStyle = p.color;
+              ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.fillStyle = p.color;
+              ctx.beginPath(); ctx.arc(0, 0, p.size * alpha, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          });
+
+          // 6. Fluttering Butterflies
+          panoButterflies.forEach(b => {
+            const wing = Math.abs(Math.sin(b.phase)) * 4.5 + 1.2;
+            ctx.save(); ctx.translate(b.x, b.y);
+            ctx.fillStyle = b.color; ctx.strokeStyle = INK; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.ellipse(-wing * 0.65, -1, wing, 3.2, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.ellipse(wing * 0.65, -1, wing, 3.2, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          });
+
+          // 7. Bottom Soil Trim + Streak Dots
+          ctx.fillStyle = '#8F4D16'; ctx.fillRect(0, H - 26, W, 5);
+          ctx.fillStyle = '#733B0E'; ctx.fillRect(0, H - 21, W, 21);
+          const streakColors = ['#F472B6', '#FB7185', '#FB923C', '#FACC15', '#4ADE80', '#38BDF8', '#A78BFA'];
+          const lit = Math.min(7, Math.max(0, Number(state.streak) || 0));
+          const sx0 = W * 0.5 - 96, sy0 = H - 10, sStep = 32;
+          ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#532908';
+          ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 + 6 * sStep, sy0); ctx.stroke();
+          for (let i = 0; i < 7; i++) {
+            const dx = sx0 + i * sStep;
+            if (i < lit && i > 0) {
+              ctx.strokeStyle = streakColors[i];
+              ctx.beginPath(); ctx.moveTo(dx - sStep, sy0); ctx.lineTo(dx, sy0); ctx.stroke();
+            }
+            ctx.fillStyle = i < lit ? streakColors[i] : '#532908';
+            ctx.beginPath(); ctx.arc(dx, sy0, i < lit ? 4.4 : 3.2, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // 8. Top-Left Master Orchard Live Status Pill
+          const completed = Math.min(TOTAL_TREES, Math.max(0, Number(state.currentTreeIndex) || 0));
+          const curSlot = getCurrentTreeSlot();
+          ctx.save();
+          ctx.font = 'bold 11.5px system-ui, sans-serif';
+          const statusTxt = `🏡 Khu Vườn Tổng · ${completed}/${TOTAL_TREES} bậc · Đang chăm ${curSlot.emoji} ${curSlot.rankVi}`;
+          const pillW = Math.min(W - 24, Math.max(230, ctx.measureText(statusTxt).width + 24));
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+          drawRoundedRect(ctx, 10, 10, pillW, 26, 13); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+          ctx.fillText(statusTxt, 21, 27);
+          ctx.restore();
+        }
+
         function draw() {
           if (!canvas || !ctx) return;
           const rect = canvas.getBoundingClientRect();
           const W = Math.max(300, Math.round(rect.width || 720));
-          const H = Math.max(240, Math.round(rect.height || 275));
+          const H = Math.max(240, Math.round(rect.height || 320));
           const dpr = Math.min(2, window.devicePixelRatio || 1);
           if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
             canvas.width = W * dpr;
             canvas.height = H * dpr;
           }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          if (viewMode === 'panorama') {
+            drawPanorama(W, H);
+            return;
+          }
 
           // 1. Bright Sunny 3/4 Park Sky (inspired by video frame 00:03!)
           const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -2447,10 +3005,75 @@
           if (!canvas) { stop(); return; }
           ctx = canvas.getContext('2d');
           if (!ctx) return;
+          const rect0 = canvas.getBoundingClientRect();
+          lastW = Math.max(300, Math.round(rect0.width || 720));
+          lastH = Math.max(240, Math.round(rect0.height || 320));
+          initPanoWorld(lastW, lastH);
           if (mode === 'idle') syncImmediate();
           canvas.onclick = (e) => {
             const rect = canvas.getBoundingClientRect();
-            const clickWorldX = (e.clientX - rect.left) - rect.width * 0.5 + camX;
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+
+            if (viewMode === 'panorama') {
+              // 1. Check click on any roaming Chibi caretaker
+              let hitAgent = null, bestAD = 38;
+              panoAgents.forEach(a => {
+                const d = Math.hypot(cx - a.x, cy - (a.y - 26));
+                if (d < bestAD) { bestAD = d; hitAgent = a; }
+              });
+              if (hitAgent) {
+                hitAgent.aiState = 'care';
+                hitAgent.mode = 'wave';
+                hitAgent.timer = 2.0;
+                hitAgent.bubbleIcon = '💖';
+                hitAgent.bubbleTimer = 2.0;
+                for (let k = 0; k < 5; k++) {
+                  const ang = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+                  panoParticles.push({
+                    kind: 'star', x: hitAgent.x, y: hitAgent.y - 44,
+                    vx: Math.cos(ang) * (20 + Math.random() * 24), vy: Math.sin(ang) * (28 + Math.random() * 24),
+                    g: 25, life: 0.85, maxLife: 0.85, color: k % 2 ? '#FACC15' : '#FB7185', size: 3.8
+                  });
+                }
+                const plot = buildPanoPlots(lastW, lastH).find(p => p.i === hitAgent.targetPlotIdx);
+                const jobTxt = plot ? `${(hitAgent.job && hitAgent.job.verb) || 'đang chăm sóc'} ${plot.slot.emoji} ${plot.slot.name} (${plot.slot.rankVi})` : 'đang đi dạo chăm vườn!';
+                showToast(`${hitAgent.name} ${jobTxt}!`);
+                return;
+              }
+
+              // 2. Check click on any tree plot -> call nearest caretaker over to water & care for it!
+              const plots = buildPanoPlots(lastW, lastH);
+              let hitPlot = null, bestPD = 46;
+              plots.forEach(p => {
+                const d = Math.hypot(cx - p.x, cy - (p.y - 22));
+                if (d < bestPD) { bestPD = d; hitPlot = p; }
+              });
+              if (hitPlot) {
+                let nearest = panoAgents[0], bestDist = Infinity;
+                panoAgents.forEach(a => {
+                  const d = Math.hypot(a.x - hitPlot.x, a.y - hitPlot.y);
+                  if (d < bestDist) { bestDist = d; nearest = a; }
+                });
+                if (nearest) {
+                  assignAgentToPlot(nearest, hitPlot, CARE_JOBS[0]);
+                  nearest.bubbleIcon = '💧'; nearest.bubbleTimer = 2.5;
+                }
+                panoPlotPop[hitPlot.i] = { scale: 1, vel: 3.2 };
+                if (hitPlot.isLocked) {
+                  showToast(`${nearest ? nearest.name : 'Nhân vật'} đang chạy tới ngắm ${hitPlot.slot.emoji} ${hitPlot.slot.name} (${hitPlot.slot.rankVi} — khóa 🔒)!`);
+                } else {
+                  showToast(`${nearest ? nearest.name : 'Nhân vật'} đang chạy qua tưới & chăm ${hitPlot.slot.emoji} ${hitPlot.slot.name} (${hitPlot.slot.rankVi})!`);
+                }
+                return;
+              }
+
+              triggerWave();
+              showToast('Cả đội 4 nhân vật đang vẫy tay cổ vũ bạn giữ kỷ luật hôm nay!');
+              return;
+            }
+
+            const clickWorldX = cx - rect.width * 0.5 + camX;
             if (Math.abs(clickWorldX - charWorldX) < 42) {
               triggerWave();
               showToast(`${getFloraCharById(state.selectedCharId).name} đang cổ vũ bạn giữ kỷ luật hôm nay!`);
@@ -2475,7 +3098,7 @@
           canvas = null; ctx = null;
         }
 
-        return { mount, stop, syncImmediate, triggerWater, triggerWave };
+        return { mount, stop, syncImmediate, triggerWater, triggerWave, setViewMode, getViewMode };
       })();
 
       // Clean start: user enters their own Backtest & Real Trades directly inside Sổ Backtest or TradingView!
@@ -2997,6 +3620,7 @@
             affirmation: 'I am a 100% disciplined trader.'
           },
           dailyJournals: {},
+          lessonReflections: {},
           lessons: INITIAL_CURRICULUM.map(l => ({ ...l, done: false, userNote: '' })),
           strategies: INITIAL_STRATEGIES.map(s => ({ ...s })),
           backtests: [],
@@ -3041,6 +3665,7 @@
             btConfig: { ...def.btConfig, ...(p.btConfig || {}) },
             jrConfig: { ...def.jrConfig, ...(p.jrConfig || {}) },
             dailyJournals: p.dailyJournals || {},
+            lessonReflections: (p.lessonReflections && typeof p.lessonReflections === 'object') ? p.lessonReflections : {},
             passedQuizzes: Array.isArray(p.passedQuizzes) ? p.passedQuizzes : [],
             lessons,
             strategies: Array.isArray(p.strategies) && p.strategies.length ? p.strategies.map(s => {
@@ -3855,26 +4480,136 @@
       }
 
       // =========================================================================
-      // 8. TAB 2: FULL-FEATURED LESSON ACADEMY (CHARTS + EXAMPLES + QUIZ) & PLAYBOOK
+      // 8. TAB 2: LESSON ACADEMY + INTERACTIVE Q&A RULE EXTRACTOR + DYNAMIC PLAYBOOK LAB
       // =========================================================================
+      const RULE_PILLARS = {
+        bias: { label: 'Bối cảnh / Bias', color: '#0ea5e9', icon: '🧭' },
+        setup: { label: 'Tín hiệu / Setup', color: '#8b5cf6', icon: '🎯' },
+        entry: { label: 'Điểm vào lệnh', color: '#10b981', icon: '⚡' },
+        risk: { label: 'Rủi ro & Lọc nhiễu', color: '#ef4444', icon: '🛡️' }
+      };
+
+      function getLessonReflectionPrompts(lesson) {
+        const mod = (lesson.module || '').toLowerCase();
+        const tr = (lesson.track || '').toLowerCase();
+        if (mod.includes('market structure')) {
+          return [
+            { qId: 'q1', pillar: 'bias', question: 'Bạn chọn khung thời gian nào làm cấu trúc chính (HTF) để xác định xu hướng?', chips: ['4H + 1H làm bias chính, 15m tìm setup', '1H xác định cấu trúc, 5m tìm điểm vào', 'Daily vẽ vùng cản lớn, 15m đánh intraday'] },
+            { qId: 'q2', pillar: 'setup', question: 'Điều kiện tối thiểu để bạn công nhận đã phá cấu trúc (BOS/MSB) là gì?', chips: ['Nến đóng thân dứt khoát qua đỉnh/đáy cấu trúc', 'Phải có quét thanh khoản (Sweep) trước rồi mới MSB', 'Kèm Volume bùng nổ cao hơn trung bình 20 nến'] },
+            { qId: 'q3', pillar: 'entry', question: 'Sau khi có MSB/BOS, bạn ưu tiên vào lệnh theo kiểu nào?', chips: ['Đặt Limit chờ giá hồi về Order Block / FVG', 'Chờ nến rút râu xác nhận tại vùng hồi rồi mới vào', 'Vào 50% khi phá cấu trúc + 50% khi retest'] }
+          ];
+        }
+        if (mod.includes('wyckoff')) {
+          return [
+            { qId: 'q1', pillar: 'bias', question: 'Khi thấy giá đi ngang lâu, dấu hiệu nào giúp bạn phân biệt Tích lũy (gom) với Phân phối (xả)?', chips: ['Đáy sau cao dần + Volume giảm khi test đáy', 'Có cú đâm giả Spring/UTAD kèm rút râu nhanh', 'So với cấu trúc 4H: ưu tiên gom theo xu hướng lớn'] },
+            { qId: 'q2', pillar: 'setup', question: 'Bạn yêu cầu bằng chứng Volume / Effort vs Result nào ở cú Spring / UTAD?', chips: ['Volume nổ đột biến nhưng thân nến đóng ngược vào biên', 'CVD phân kỳ xác nhận có cá mập hấp thụ', 'Nhịp Test lại sau Spring có Volume cạn kiệt'] },
+            { qId: 'q3', pillar: 'risk', question: 'Điều kiện hủy kèo (invalidation) của bạn với setup Wyckoff là gì?', chips: ['Hủy kèo nếu 2 nến 15m đóng hẳn bên ngoài biên', 'SL luôn đặt ngoài râu Spring/UTAD + cộng thêm buffer', 'Bỏ kèo nếu thị trường sắp ra tin CPI/FOMC/NFP'] }
+          ];
+        }
+        if (mod.includes('auction market')) {
+          return [
+            { qId: 'q1', pillar: 'bias', question: 'Trong ngày giao dịch, bạn bám mốc giá trị nào của Volume Profile?', chips: ['Vẽ rõ VAH, POC, VAL của phiên trước + VWAP ngày', 'Chỉ trade ở 2 biên VAH/VAL, cấm vào ở giữa vùng POC', 'Kiểm tra giá mở cửa trong hay ngoài Value Area'] },
+            { qId: 'q2', pillar: 'entry', question: 'Tín hiệu xác nhận giá thất bại phá biên (Failed Auction) để đánh ngược về POC?', chips: ['Giá chọc ra ngoài VAH/VAL rồi đóng nến quay ngược vào trong', 'Kèm từ chối Volume / phân kỳ CVD tại biên', 'Đợi retest nhẹ biên VAH/VAL rồi vào với RR >= 2.5R'] },
+            { qId: 'q3', pillar: 'risk', question: 'Cách bạn chia chốt lời và cắt lỗ cho chiến lược AMT Range?', chips: ['Chốt 50% tại POC, 50% tại biên đối diện (VAH/VAL)', 'SL đặt ngoài râu quét lệch biên, dời BE khi chạm POC', 'Cấm đánh ngược chiều nếu giá chấp nhận 3 nến ngoài Value Area'] }
+          ];
+        }
+        if (mod.includes('support') || mod.includes('advanced price action')) {
+          return [
+            { qId: 'q1', pillar: 'setup', question: 'Vùng thanh khoản / cản nào bạn thấy uy tín nhất trên Crypto & XAUUSD?', chips: ['Đỉnh/đáy ngày hôm qua (PDH/PDL) & phiên Á/Âu', 'Vùng Order Block / FVG chưa từng bị chạm (Fresh)', 'Vùng Equal Highs / Equal Lows chứa nhiều cắt lỗ đám đông'] },
+            { qId: 'q2', pillar: 'entry', question: 'Khi giá chạm vùng cản, bạn đợi tín hiệu kích hoạt (Trigger) nào?', chips: ['Quét râu lấy thanh khoản + phá cấu trúc nhỏ M5 (ChoCH)', 'Nến Pinbar / Engulfing đóng mạnh ngược hướng quét', 'Hợp lưu thêm EMA 20/50 hoặc VWAP tại đúng vùng đó'] },
+            { qId: 'q3', pillar: 'risk', question: 'Quy tắc lọc kèo để tránh bị quét SL oan tại vùng cản?', chips: ['Không đặt Limit mù khi giá lao thẳng bằng nến Marubozu to', 'Chỉ vào khi khoảng trống tới vùng cản đối diện >= 2R', 'Tránh đánh đầu phiên Mỹ 15 phút đầu mở cửa nếu nến giật mạnh'] }
+          ];
+        }
+        if (mod.includes('data analysis') || mod.includes('overview') && tr.includes('order flow')) {
+          return [
+            { qId: 'q1', pillar: 'setup', question: 'Bộ dữ liệu Order Flow nào bạn muốn đưa thành bộ lọc bắt buộc trước khi vào lệnh?', chips: ['Spot CVD đồng thuận hướng đánh + OI tăng khi breakout', 'Funding âm sâu + OI tăng trong nền nén (săn Short Squeeze)', 'CVD phân kỳ tại cản xác nhận hấp thụ lệnh Market'] },
+            { qId: 'q2', pillar: 'entry', question: 'Bạn kết hợp Order Flow với hành động giá như thế nào?', chips: ['Giá tới vùng cản TA trước, sau đó mới mở CVD/OI xác nhận', 'Chỉ vào Breakout khi OI & Volume cùng tăng bùng nổ', 'Thấy OI sụt mạnh đột ngột -> ưu tiên chốt lời bảo vệ lãi'] },
+            { qId: 'q3', pillar: 'risk', question: 'Cảnh báo đỏ nào từ Order Flow khiến bạn lập tức đứng ngoài?', chips: ['Giá tăng mạnh nhưng Spot CVD cắm đầu giảm (kéo ảo bằng Perp)', 'Funding quá dương cực đoan -> cấm FOMO Long đuổi', 'Volume cạn kiệt ở giữa ngày cuối tuần -> nghỉ không trade'] }
+          ];
+        }
+        if (mod.includes('chart based') || mod.includes('oscillators')) {
+          return [
+            { qId: 'q1', pillar: 'bias', question: 'Bạn dùng đường trung bình / chỉ báo nào để giữ mình luôn đi thuận dòng tiền?', chips: ['EMA 20/50 + VWAP làm bộ lọc xu hướng chính', 'Chỉ Long khi giá trên VWAP ngày, chỉ Short khi dưới VWAP', 'Dùng RSI/MACD xác định phân kỳ ở vùng quá mua/quá bán'] },
+            { qId: 'q2', pillar: 'entry', question: 'Điều kiện để tín hiệu từ chỉ báo trở thành điểm vào lệnh chuẩn của bạn?', chips: ['Giá hồi chạm EMA/VWAP đúng lúc trùng vùng hỗ trợ cấu trúc', 'Phân kỳ RSI/MACD phải đi kèm nến từ chối hoặc gãy cấu trúc nhỏ', 'Không bao giờ vào lệnh chỉ vì chỉ báo cắt nhau nếu ngược HTF'] },
+            { qId: 'q3', pillar: 'risk', question: 'Quy tắc chốt lời dựa trên chỉ báo động lượng?', chips: ['Chốt một phần khi giá chạy quá xa EMA 20/VWAP (Mean Reversion)', 'Kéo SL theo đáy/đỉnh cấu trúc hoặc đường EMA 20 khi chạy trend', 'Cấm bắt đáy chỉ vì RSI < 30 khi xu hướng đang xả thẳng đứng'] }
+          ];
+        }
+        if (tr.includes('tâm lý') || mod.includes('risk') || mod.includes('probability') || mod.includes('stay rich')) {
+          return [
+            { qId: 'q1', pillar: 'risk', question: 'Bạn chốt mức Risk cố định mỗi lệnh và giới hạn thua tối đa mỗi ngày là bao nhiêu?', chips: ['Cố định 1R = 1–2% tài khoản, thua 2R/ngày lập tức tắt máy', 'Thua 2 lệnh liên tiếp trong phiên -> dừng nghỉ ít nhất 4 tiếng', 'Tuyệt đối dùng Isolated Margin, cấm gồng lỗ hoặc dời SL xa hơn'] },
+            { qId: 'q2', pillar: 'entry', question: 'Tỷ lệ Risk:Reward tối thiểu và cách quản lý lệnh khi đang có lãi?', chips: ['Chỉ bấm lệnh khi R:R tối thiểu >= 2R (ưu tiên 2.5R–3R)', 'Chốt 50% tại 2R và dời SL về hòa vốn (BE) cho phần còn lại', 'Đặt xong Entry + SL + TP là buông tay, không soi chart M1'] },
+            { qId: 'q3', pillar: 'bias', question: 'Điều kiện tâm lý (POWER) tối thiểu để bạn cho phép mình giao dịch?', chips: ['Chỉ giao dịch khi điểm POWER buổi sáng >= 7/10', 'Không trade khi đang mệt, cáu gắt hoặc muốn gỡ lệnh vừa thua', 'Hoàn thành đủ Bước 1–3 Journal trước khi mở bất kỳ lệnh nào'] }
+          ];
+        }
+        if (tr.includes('cơ bản') || mod.includes('catalysts') || mod.includes('habits') || mod.includes('testing')) {
+          return [
+            { qId: 'q1', pillar: 'bias', question: 'Bạn xử lý thế nào vào những ngày có tin vĩ mô Đỏ (CPI, FOMC, NFP, PCE)?', chips: ['Đứng ngoài 15–30 phút trước và sau giờ ra tin Đỏ', 'Chờ tin ra quét thanh khoản 2 đầu rồi mới đánh theo cấu trúc mới', 'Giảm một nửa khối lượng (0.5R) trong ngày có họp FOMC'] },
+            { qId: 'q2', pillar: 'setup', question: 'Khung giờ phiên giao dịch nào bạn muốn tập trung đánh Crypto / XAUUSD?', chips: ['Phiên Âu (14:00–17:00 VN) & đầu phiên Mỹ (19:30–23:00 VN)', 'Tránh giờ trưa phiên Á đi ngang hẹp nhiều nhiễu', 'Chỉ đánh đúng 1–2 khung giờ cố định mỗi ngày để giữ nhịp sinh học'] },
+            { qId: 'q3', pillar: 'risk', question: 'Quy chuẩn kiểm chứng trước khi đưa 1 setup mới vào đánh tiền thật?', chips: ['Backtest tối thiểu 30 mẫu có EV > 0 mới được trade tiền thật', 'Mọi lệnh đều phải chụp ảnh & ghi lại đầy đủ vào Journal', 'Không bao giờ thêm/sửa rule giữa lúc đang có lệnh mở'] }
+          ];
+        }
+        return [
+          { qId: 'q1', pillar: 'bias', question: `Sau bài "${lesson.title}", bạn muốn lọc bối cảnh thị trường như thế nào?`, chips: ['Phân loại rõ hôm nay là Trend (TF) hay Đi ngang (MR) trước khi đánh', 'Chỉ trade đồng thuận với cấu trúc lớn 4H/1H và BTC/DXY', 'Chỉ chọn 1–2 mã chính (BTC / ETH / XAUUSD) thay vì nhảy nhiều mã'] },
+          { qId: 'q2', pillar: 'setup', question: 'Tín hiệu thực chiến nào từ bài học này bạn thấy phù hợp nhất với phong cách của mình?', chips: [lesson.rule || 'Chờ giá về vùng giá trị rồi đợi nến xác nhận rõ ràng', 'Kiên nhẫn chờ nhịp quét thanh khoản + phá cấu trúc mới tham gia', 'Kết hợp đa khung thời gian (HTF vùng cản + LTF điểm vào)'] },
+          { qId: 'q3', pillar: 'risk', question: 'Điều kiện nào khiến bạn chủ động bỏ kèo để bảo vệ vốn?', chips: ['Bỏ kèo ngay nếu R:R dưới 2R hoặc SL quá rộng', 'Không FOMO mua đuổi khi nến đã chạy quá xa điểm gốc', 'Tuân thủ đúng Max Risk 2R/ngày, không bao giờ phá kỷ luật'] }
+        ];
+      }
+
+      function getCollectedLessonRules() {
+        const refs = state.lessonReflections || {};
+        const items = [];
+        Object.values(refs).forEach(ref => {
+          if (!ref) return;
+          (ref.answers || []).forEach((a, i) => {
+            const txt = String(a.answer || '').trim();
+            if (txt) {
+              items.push({
+                id: `${ref.lessonId}-a${i}`,
+                lessonId: ref.lessonId,
+                lessonTitle: ref.lessonTitle || ref.lessonId,
+                pillar: a.pillar || 'setup',
+                text: txt,
+                updatedAt: ref.updatedAt || ''
+              });
+            }
+          });
+          const cr = String(ref.customRule || '').trim();
+          if (cr) {
+            items.push({
+              id: `${ref.lessonId}-custom`,
+              lessonId: ref.lessonId,
+              lessonTitle: ref.lessonTitle || ref.lessonId,
+              pillar: 'setup',
+              text: cr,
+              updatedAt: ref.updatedAt || ''
+            });
+          }
+        });
+        return items;
+      }
+
       function renderLearnTab() {
         // If user opened a specific lesson, render the spacious Full-Page Lesson Reader!
         if (readingLessonId) return renderFullLessonReader(readingLessonId);
 
         const doneCount = state.lessons.filter(l => l.done).length;
         const todoCount = state.lessons.length - doneCount;
+        const reflectedCount = Object.keys(state.lessonReflections || {}).length;
 
         return `
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="card rounded-xl p-1 inline-flex gap-1">
                 <button type="button" data-learn-sub="lessons" class="tab-pill ${learnSubTab === 'lessons' ? 'active' : ''} text-xs sm:text-sm px-3.5 py-2 cursor-pointer">Kho Bài Học (${doneCount}/${state.lessons.length})</button>
-                <button type="button" data-learn-sub="strategies" class="tab-pill ${learnSubTab === 'strategies' ? 'active' : ''} text-xs sm:text-sm px-3.5 py-2 cursor-pointer">6 Chiến Lược (Có Biểu Đồ)</button>
+                <button type="button" data-learn-sub="strategies" class="tab-pill ${learnSubTab === 'strategies' ? 'active' : ''} text-xs sm:text-sm px-3.5 py-2 cursor-pointer">Chiến Lược (${state.strategies.length}) &amp; Xưởng Rule${reflectedCount > 0 ? ` · ${reflectedCount}💡` : ''}</button>
               </div>
-              ${learnSubTab === 'lessons'
-                ? `<button id="btn-new-lesson" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">+ Thêm bài học</button>`
-                : `<button id="btn-new-strat" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">+ Thêm chiến lược</button>`
-              }
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${learnSubTab === 'lessons'
+                  ? `<button id="btn-new-lesson" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">+ Thêm bài học</button>`
+                  : `<button id="btn-open-cobuilder" type="button" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-lg cursor-pointer">🧪 Đồng Thiết Kế Từ Bài Học</button>
+                     <button id="btn-new-strat" type="button" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-lg cursor-pointer">+ Tạo mới tự do</button>`
+                }
+              </div>
             </div>
             ${learnSubTab === 'lessons' ? renderLessonsAccordion(todoCount, doneCount) : renderVisualStrategies()}
           </div>
@@ -3892,6 +4627,10 @@
         const nextLesson = idx < state.lessons.length - 1 ? state.lessons[idx + 1] : null;
         const qfb = quizFeedback[l.id];
         const quizAlreadyPassed = (state.passedQuizzes || []).includes(l.id);
+        const prompts = getLessonReflectionPrompts(l);
+        const savedRef = (state.lessonReflections || {})[l.id] || null;
+        const totalReflectedLessons = Object.keys(state.lessonReflections || {}).length;
+        const totalCollectedRules = getCollectedLessonRules().length;
 
         return `
           <article class="card rounded-2xl p-5 sm:p-6 space-y-5">
@@ -3926,7 +4665,7 @@
 
             <!-- Section 2: Concrete Crypto Intraday Example -->
             <section class="soft-box rounded-xl p-4 space-y-2" style="border-left: 3.5px solid var(--primary);">
-              <h3 class="text-sm font-bold" style="color: var(--primary);">2. Ví Dụ Thực Chiến Crypto Intraday (BTC / ETH / SOL)</h3>
+              <h3 class="text-sm font-bold" style="color: var(--primary);">2. Ví Dụ Thực Chiến Crypto &amp; XAUUSD Intraday</h3>
               <p class="text-sm leading-relaxed">${esc(rich.example)}</p>
             </section>
 
@@ -3945,7 +4684,7 @@
             <!-- Linked Strategy -->
             ${strat ? `
               <section class="soft-box rounded-xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-                <div><strong>Áp dụng vào Chiến lược:</strong> <span class="font-mono font-bold px-2 py-0.5 rounded card ml-1" style="color: var(--primary);">${esc(strat.code)}</span> ${esc(strat.name)}</div>
+                <div><strong>Gợi ý liên quan Chiến lược:</strong> <span class="font-mono font-bold px-2 py-0.5 rounded card ml-1" style="color: var(--primary);">${esc(strat.code)}</span> ${esc(strat.name)}</div>
                 <button type="button" id="btn-reader-to-strat" class="btn-secondary text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer">Xem Playbook →</button>
               </section>
             ` : ''}
@@ -3974,10 +4713,63 @@
               </section>
             ` : ''}
 
-            <!-- Section 5: Personal Study Notes -->
+            <!-- Section 5: Interactive Coaching Q&A -> Extract Custom Rules for Dynamic Strategies -->
+            <section class="soft-box rounded-2xl p-4 sm:p-5 space-y-4" style="border: 1.5px solid color-mix(in srgb, var(--primary) 45%, var(--border));">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold">4. 🧪 Hỏi Đáp Thực Chiến &amp; Rút Rule Cho Chiến Lược Riêng ${savedRef ? '<span class="text-xs font-semibold ml-1" style="color: var(--success);">(✓ Đã lưu vào kho Rule)</span>' : '<span class="text-xs font-mono ml-1" style="color: #0ea5e9;">(+15 💧)</span>'}</h3>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Trả lời nhanh 2–3 câu dưới đây (bấm chọn gợi ý hoặc tự gõ ý riêng). Tích đủ qua vài bài, hệ thống sẽ cùng bạn ghép thành <strong>Chiến Lược Mới</strong> hoặc thêm thắt rule vào chiến lược đang có!</p>
+                </div>
+              </div>
+
+              <div class="space-y-3.5">
+                ${prompts.map((pr, pi) => {
+                  const pil = RULE_PILLARS[pr.pillar] || RULE_PILLARS.setup;
+                  const savedAns = savedRef && savedRef.answers && savedRef.answers[pi] ? savedRef.answers[pi].answer : '';
+                  return `
+                    <div class="card rounded-xl p-3.5 space-y-2">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background-color: color-mix(in srgb, ${pil.color} 15%, transparent); color: ${pil.color};">${pil.icon} ${pil.label}</span>
+                        <label for="ref-q-${pi}" class="text-xs sm:text-sm font-semibold">${esc(pr.question)}</label>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${pr.chips.map(ch => `
+                          <button type="button" data-ref-chip="${pi}" data-chip-text="${esc(ch)}" class="choice-btn ${savedAns === ch ? 'selected' : ''} text-[11px] px-2.5 py-1 rounded-lg cursor-pointer text-left">+ ${esc(ch)}</button>
+                        `).join('')}
+                      </div>
+                      <input id="ref-q-${pi}" data-ref-pillar="${pr.pillar}" data-ref-prompt="${esc(pr.question)}" type="text" class="input-clean text-xs sm:text-sm" value="${esc(savedAns)}" placeholder="Bấm chọn nhanh ở trên hoặc tự viết quy tắc theo ý bạn..." />
+                    </div>
+                  `;
+                }).join('')}
+
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <label for="ref-custom-rule" class="text-xs font-semibold">💡 Rule riêng tâm đắc nhất bạn rút ra từ bài này (tùy chọn):</label>
+                    <button type="button" id="btn-ref-use-default" data-default-rule="${esc(l.rule)}" class="text-[11px] font-semibold underline cursor-pointer" style="color: var(--primary);">Dùng rule gợi ý của bài</button>
+                  </div>
+                  <input id="ref-custom-rule" type="text" class="input-clean text-xs sm:text-sm" value="${esc(savedRef ? (savedRef.customRule || '') : '')}" placeholder="VD: Chỉ đánh khi quét PDL + có nến M5 đóng thân phá cấu trúc..." />
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span class="text-xs text-[var(--muted-foreground)]">Kho Rule hiện có: <strong>${totalReflectedLessons} bài</strong> · <strong>${totalCollectedRules} rule</strong></span>
+                  <button id="btn-save-reflection" type="button" data-ref-lesson="${l.id}" class="btn-primary text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl cursor-pointer">💾 Lưu Câu Trả Lời &amp; Tích Rule ${savedRef ? '' : '(+15 💧)'}</button>
+                </div>
+              </div>
+
+              ${totalReflectedLessons >= 2 ? `
+                <div class="rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5" style="background-color: color-mix(in srgb, var(--success) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);">
+                  <div class="text-xs sm:text-sm">
+                    <strong>✨ Đã đủ chất liệu để chốt Chiến Lược!</strong> Bạn đã tích lũy <strong>${totalCollectedRules} rule</strong> từ <strong>${totalReflectedLessons} bài học</strong> — cùng tổng hợp thành chiến lược mới hoặc thêm rule vào chiến lược có sẵn ngay nhé!
+                  </div>
+                  <button type="button" id="btn-reader-cobuild" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl shrink-0 cursor-pointer">🧪 Mở Xưởng Chiến Lược →</button>
+                </div>
+              ` : ''}
+            </section>
+
+            <!-- Section 6: Personal Study Notes -->
             <section class="space-y-2">
-              <label class="block text-sm font-semibold">4. Ghi Chú Riêng Của Bạn Cho Bài Này</label>
-              <textarea id="reader-note-input" rows="3" class="input-clean" placeholder="Ghi lại link ảnh chart TradingView thực tế hoặc lưu ý riêng của bạn...">${esc(l.userNote || '')}</textarea>
+              <label class="block text-sm font-semibold">5. Ghi Chú &amp; Link Chart Riêng Của Bạn</label>
+              <textarea id="reader-note-input" rows="2" class="input-clean" placeholder="Ghi lại link ảnh chart TradingView thực tế hoặc lưu ý riêng của bạn...">${esc(l.userNote || '')}</textarea>
               <div class="flex justify-end">
                 <button id="btn-save-reader-note" type="button" data-note-id="${l.id}" class="btn-secondary text-xs font-semibold px-4 py-2 rounded-lg cursor-pointer">Lưu ghi chú</button>
               </div>
@@ -4029,7 +4821,9 @@
                   </button>
                   ${isOpen ? `
                     <div class="px-4 pb-4 space-y-2 border-t border-[var(--border)] pt-3">
-                      ${shown.map(l => `
+                      ${shown.map(l => {
+                        const hasRef = Boolean((state.lessonReflections || {})[l.id]);
+                        return `
                         <div class="soft-box rounded-xl p-3 flex items-center justify-between gap-3">
                           <div class="flex items-start gap-2.5 min-w-0">
                             <input type="checkbox" data-chk-lesson="${l.id}" ${l.done ? 'checked' : ''} class="mt-1 w-4 h-4 accent-[var(--primary)] cursor-pointer shrink-0" />
@@ -4037,13 +4831,15 @@
                               <div class="flex items-center gap-2 flex-wrap">
                                 <button type="button" data-open-full-lesson="${l.id}" class="text-left text-sm font-semibold hover:underline cursor-pointer">${esc(l.title)}</button>
                                 <span class="text-xs px-1.5 py-0.5 rounded card text-[var(--muted-foreground)]">Biểu đồ + Ví dụ</span>
+                                ${hasRef ? `<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded" style="background-color: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success);">💡 Đã rút Rule</span>` : ''}
                               </div>
                               <div class="text-xs text-[var(--muted-foreground)] mt-0.5 line-clamp-1">${esc(l.summary)}</div>
                             </div>
                           </div>
                           <button type="button" data-open-full-lesson="${l.id}" class="btn-primary text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">Học chi tiết →</button>
                         </div>
-                      `).join('')}
+                      `;
+                      }).join('')}
                     </div>
                   ` : ''}
                 </section>
@@ -4054,27 +4850,77 @@
       }
 
       function renderVisualStrategies() {
+        const collectedRules = getCollectedLessonRules();
+        const reflectedLessons = Object.values(state.lessonReflections || {});
+        const customCount = state.strategies.filter(s => s.isCustom).length;
+
         return `
           <div class="space-y-4">
+            <!-- Dynamic Strategy Co-Builder Lab powered by Lesson Q&A -->
+            <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5" style="border: 1.5px solid color-mix(in srgb, var(--primary) 42%, var(--border));">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-sm sm:text-base font-bold">🧪 Xưởng Đồng Thiết Kế Chiến Lược Từ Bài Học (Không Cố Định)</h2>
+                    <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full soft-box" style="color: var(--primary);">${state.strategies.length} chiến lược (${customCount} tự tạo)</span>
+                  </div>
+                  <p class="text-xs text-[var(--muted-foreground)]">Mỗi bài học bạn làm phần <strong>Hỏi Đáp Rút Rule</strong> sẽ tự gom vào đây. Khi đủ chất liệu, bấm đồng thiết kế để chốt <strong>Chiến Lược Mới</strong> hoặc thêm thắt rule vào bất kỳ chiến lược nào bên dưới — và đem đi Backtest ngay!</p>
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+                  <button type="button" id="btn-lab-cobuild" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">✨ Tổng Hợp Thành Chiến Lược Mới</button>
+                  <button type="button" id="btn-lab-go-lessons" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer">📖 Học &amp; Rút Thêm Rule</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs tabular-nums">
+                <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Bài đã hỏi đáp rút rule</div><div class="text-sm font-bold font-mono mt-0.5">${reflectedLessons.length} bài học</div></div>
+                <div class="soft-box rounded-xl p-2.5"><div class="text-[var(--muted-foreground)]">Tổng rule đã tích lũy</div><div class="text-sm font-bold font-mono mt-0.5" style="color: var(--primary);">${collectedRules.length} quy tắc</div></div>
+                <div class="soft-box rounded-xl p-2.5 col-span-2 sm:col-span-1"><div class="text-[var(--muted-foreground)]">Trạng thái gợi ý</div><div class="text-xs font-semibold mt-1" style="color: ${reflectedLessons.length >= 2 ? 'var(--success)' : 'var(--muted-foreground)'};">${reflectedLessons.length >= 2 ? '✓ Đã sẵn sàng ghép chiến lược mới!' : `Còn ${Math.max(0, 2 - reflectedLessons.length)} bài nữa để gợi ý tự động`}</div></div>
+              </div>
+
+              ${collectedRules.length ? `
+                <div class="space-y-1.5">
+                  <div class="text-xs font-semibold text-[var(--muted-foreground)]">Các quy tắc gần nhất bạn tự rút ra từ bài học:</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${collectedRules.slice(-8).reverse().map(r => {
+                      const pil = RULE_PILLARS[r.pillar] || RULE_PILLARS.setup;
+                      return `<span class="text-[11px] px-2.5 py-1 rounded-lg soft-box" title="Từ bài: ${esc(r.lessonTitle)}"><strong style="color: ${pil.color};">${pil.icon}</strong> ${esc(r.text.length > 72 ? r.text.slice(0, 72) + '…' : r.text)}</span>`;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : `
+                <div class="soft-box rounded-xl p-3 text-xs text-[var(--muted-foreground)]">
+                  💡 <strong>Cách dùng:</strong> Mở bất kỳ bài học nào trong <em>Kho Bài Học</em> → kéo xuống <strong>Mục 4 (Hỏi Đáp Thực Chiến &amp; Rút Rule)</strong> → chọn hoặc gõ quy tắc của riêng bạn. Sau 2–3 bài, quay lại đây để chốt thành chiến lược <strong>S7, S8...</strong> hoặc chỉnh sửa rule cho <strong>S1–S6</strong>!
+                </div>
+              `}
+            </section>
+
+            <!-- Flexible Strategy Cards (Base 6 + All Custom Co-Built Strategies) -->
             ${state.strategies.map(s => {
               const sum = computeLedgerSummary(state.backtests.filter(b => b.strategyId === s.id), state.btConfig);
               return `
                 <article class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div class="flex items-center gap-2">
+                    <div class="space-y-1">
+                      <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md soft-box" style="color: var(--primary);">${esc(s.code)}</span>
                         <h3 class="text-sm sm:text-base font-bold">${esc(s.name)}</h3>
+                        ${s.isCustom ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background-color: color-mix(in srgb, var(--success) 16%, transparent); color: var(--success);">✨ Tự thiết kế</span>` : ''}
                       </div>
-                      <div class="text-xs text-[var(--muted-foreground)] mt-1">${esc(s.target)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)]">${esc(s.target)}${Array.isArray(s.sourceLessons) && s.sourceLessons.length ? ` · Học từ ${s.sourceLessons.length} bài` : ''}</div>
                     </div>
-                    <div class="text-xs soft-box rounded-lg px-2.5 py-1.5 tabular-nums">
-                      Backtest: <strong>${sum.count}</strong> mẫu · WR <strong>${sum.winRatePct.toFixed(0)}%</strong> · EV <strong style="color: ${sum.evR >= 0 ? 'var(--success)' : 'var(--error)'}">${fmtR(sum.evR)}</strong>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <div class="text-xs soft-box rounded-lg px-2.5 py-1.5 tabular-nums">
+                        Backtest: <strong>${sum.count}</strong> mẫu · WR <strong>${sum.winRatePct.toFixed(0)}%</strong> · EV <strong style="color: ${sum.evR >= 0 ? 'var(--success)' : 'var(--error)'}">${fmtR(sum.evR)}</strong>
+                      </div>
+                      <button type="button" data-edit-strat="${esc(s.id)}" class="btn-secondary text-xs font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer">✏️ Thêm / Sửa Rule</button>
+                      <button type="button" data-bt-strat="${esc(s.id)}" class="btn-secondary text-xs font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer">📊 Backtest</button>
+                      ${s.isCustom ? `<button type="button" data-del-strat="${esc(s.id)}" class="btn-secondary text-xs px-2 py-1.5 rounded-lg cursor-pointer" style="color: var(--error);" title="Xóa chiến lược tự tạo">🗑️</button>` : ''}
                     </div>
                   </div>
                   ${s.chartType ? renderLessonChartSvg(s.chartType) : ''}
                   <div class="soft-box rounded-xl p-3 text-xs sm:text-sm"><strong>Khi nào dùng:</strong> <span class="text-[var(--muted-foreground)]">${esc(s.when)}</span></div>
-                  <ol class="space-y-1.5 text-xs sm:text-sm pl-1">${s.steps.map((st, idx) => `<li><strong style="color: var(--primary);">Bước ${idx + 1}:</strong> ${esc(st)}</li>`).join('')}</ol>
+                  <ol class="space-y-1.5 text-xs sm:text-sm pl-1">${(s.steps || []).map((st, idx) => `<li><strong style="color: var(--primary);">Rule ${idx + 1}:</strong> ${esc(st)}</li>`).join('')}</ol>
                   <div class="text-xs pt-2 border-t border-[var(--border)]" style="color: var(--error);"><strong>Khi nào bỏ kèo / cắt lỗ:</strong> ${esc(s.invalidation)}</div>
                 </article>
               `;
@@ -4848,9 +5694,17 @@
                 </div>
               </div>
 
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="soft-box rounded-xl p-1 inline-flex gap-1">
+                  <button type="button" data-garden-view="panorama" class="tab-pill ${GardenStage.getViewMode() === 'panorama' ? 'active' : ''} text-xs px-3 py-1.5 cursor-pointer">🏡 Khu Vườn Tổng (4 Nhân Vật)</button>
+                  <button type="button" data-garden-view="path" class="tab-pill ${GardenStage.getViewMode() === 'path' ? 'active' : ''} text-xs px-3 py-1.5 cursor-pointer">🛤️ Đường Leo Rank (40 Bậc)</button>
+                </div>
+                <span class="text-[11px] text-[var(--muted-foreground)]">${GardenStage.getViewMode() === 'panorama' ? 'Cả 4 nhân vật tự đi chăm cây · Chạm cây để gọi tới tưới!' : 'Nhân vật chính bước từng bậc từ Sắt IV → Apex I'}</span>
+              </div>
+
               <!-- Live 60fps Animated Canvas -->
               <div class="rounded-2xl overflow-hidden border border-[var(--border)]">
-                <canvas id="garden-canvas" class="w-full block cursor-pointer" style="height: 275px;"></canvas>
+                <canvas id="garden-canvas" class="w-full block cursor-pointer" style="height: 330px;"></canvas>
               </div>
 
               <!-- Current Tree Water Progress -->
@@ -5077,18 +5931,223 @@
         `);
       }
 
-      function openAddStrategyModal() {
-        const nextCode = `S${state.strategies.length + 1}`;
+      const STRAT_CHART_OPTS = [
+        ['bos_msb', 'Biểu đồ BOS / MSB'],
+        ['under_over', 'Biểu đồ Sweep & Under-Over'],
+        ['wyckoff_spring', 'Biểu đồ Wyckoff Spring / UTAD'],
+        ['amt_profile', 'Biểu đồ AMT Volume Profile'],
+        ['order_block_fvg', 'Biểu đồ Order Block & FVG'],
+        ['cvd_orderflow', 'Biểu đồ CVD / Order Flow'],
+        ['short_squeeze', 'Biểu đồ Short Squeeze / OI'],
+        ['three_push', 'Biểu đồ 3-Push Exhaustion'],
+        ['ema_vwap', 'Biểu đồ EMA & VWAP'],
+        ['ev_risk_math', 'Biểu đồ Risk / EV Math']
+      ];
+
+      function getNextStrategyCode() {
+        let n = state.strategies.length + 1;
+        while (state.strategies.some(s => s.code.toUpperCase() === `S${n}` || s.id.toUpperCase() === `S${n}`)) n++;
+        return `S${n}`;
+      }
+
+      function openAddStrategyModal() { openEditStrategyModal(null); }
+
+      function openEditStrategyModal(stratId = null) {
+        const existing = stratId ? state.strategies.find(s => s.id === stratId) : null;
+        const code = existing ? existing.code : getNextStrategyCode();
+        const collected = getCollectedLessonRules();
+
         openModal(`
-          <form id="f-new-strat" class="space-y-3">
-            <div class="flex items-center justify-between"><h2 class="text-base font-bold">Thêm Chiến Lược Mới</h2><button type="button" onclick="window.__closeModal()" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">Đóng</button></div>
-            <div class="grid grid-cols-3 gap-2"><input name="code" type="text" class="input-clean uppercase" value="${nextCode}" required maxlength="8" /><input name="name" type="text" class="input-clean col-span-2" placeholder="Tên chiến lược..." required maxlength="90" /></div>
-            <input name="when" type="text" class="input-clean" placeholder="Khi nào dùng?" required maxlength="140" />
-            <textarea name="steps" rows="4" class="input-clean" placeholder="Các bước vào lệnh (mỗi dòng 1 bước)..." required></textarea>
-            <input name="invalidation" type="text" class="input-clean" placeholder="Khi nào bỏ kèo / cắt lỗ?" required maxlength="140" />
-            <div class="flex justify-end"><button type="submit" class="btn-primary text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">Lưu (+30 💧)</button></div>
+          <form id="f-edit-strat" data-edit-id="${existing ? esc(existing.id) : ''}" class="space-y-3 max-h-[82vh] overflow-y-auto pr-1">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-bold">${existing ? `✏️ Chỉnh Sửa &amp; Thêm Rule · ${esc(existing.code)}` : '✨ Tạo Chiến Lược Mới Tự Do'}</h2>
+              <button type="button" onclick="window.__closeModal()" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer">Đóng</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Mã</label>
+                <input name="code" type="text" class="input-clean uppercase font-mono" value="${esc(code)}" ${existing ? 'readonly' : ''} required maxlength="8" />
+              </div>
+              <div class="col-span-2">
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Tên chiến lược</label>
+                <input name="name" type="text" class="input-clean" value="${esc(existing ? existing.name : '')}" placeholder="VD: Sweep PDL + FVG XAUUSD Phiên Mỹ..." required maxlength="95" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Mục tiêu RR &amp; Khung thời gian</label>
+                <input name="target" type="text" class="input-clean" value="${esc(existing ? existing.target : 'Mục tiêu: 2.5R – 4R · Khung: 15m / 5m · Crypto & XAUUSD')}" maxlength="110" />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Biểu đồ minh họa</label>
+                <select name="chartType" class="input-clean">${STRAT_CHART_OPTS.map(([k, lbl]) => `<option value="${k}" ${(existing ? existing.chartType : 'bos_msb') === k ? 'selected' : ''}>${lbl}</option>`).join('')}</select>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Khi nào dùng (Bối cảnh / Bias)</label>
+              <input id="es-when" name="when" type="text" class="input-clean" value="${esc(existing ? existing.when : '')}" placeholder="VD: Phiên Mỹ mở cửa, giá quét đỉnh/đáy phiên Á..." required maxlength="220" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Danh sách Rule vào lệnh (Mỗi dòng = 1 rule — thêm/sửa/xóa tự do)</label>
+              <textarea id="es-steps" name="steps" rows="5" class="input-clean text-xs sm:text-sm" placeholder="Mỗi dòng 1 quy tắc vào lệnh..." required>${esc(existing ? (existing.steps || []).join('\n') : '')}</textarea>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Khi nào bỏ kèo / cắt lỗ (Invalidation &amp; Risk)</label>
+              <input id="es-inv" name="invalidation" type="text" class="input-clean" value="${esc(existing ? existing.invalidation : '')}" placeholder="VD: Bỏ kèo nếu có tin Đỏ CPI/FOMC trong 30p hoặc R:R < 2R..." required maxlength="220" />
+            </div>
+
+            ${collected.length ? `
+              <div class="soft-box rounded-xl p-3 space-y-2">
+                <div class="text-xs font-bold">💡 Bấm để thêm nhanh Rule bạn đã rút từ bài học:</div>
+                <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                  ${collected.map(r => {
+                    const pil = RULE_PILLARS[r.pillar] || RULE_PILLARS.setup;
+                    return `<button type="button" data-inject-rule="${esc(r.text)}" data-inject-pillar="${r.pillar}" class="choice-btn text-[11px] px-2 py-1 rounded-lg cursor-pointer text-left" title="Từ bài: ${esc(r.lessonTitle)}"><strong style="color: ${pil.color};">${pil.icon}</strong> + ${esc(r.text.length > 64 ? r.text.slice(0, 64) + '…' : r.text)}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="window.__closeModal()" class="btn-secondary text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">Hủy</button>
+              <button type="submit" class="btn-primary text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">${existing ? '💾 Lưu thay đổi Rule' : '✨ Tạo chiến lược (+30 💧)'}</button>
+            </div>
           </form>
         `);
+
+        // Bind 1-click rule injection chips inside modal
+        document.querySelectorAll('[data-inject-rule]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const txt = btn.dataset.injectRule;
+            const pil = btn.dataset.injectPillar;
+            if (pil === 'risk') {
+              const inv = document.getElementById('es-inv');
+              if (inv) inv.value = inv.value.trim() ? `${inv.value.trim()} | ${txt}` : txt;
+            } else if (pil === 'bias' && !document.getElementById('es-when').value.trim()) {
+              document.getElementById('es-when').value = txt;
+            } else {
+              const ta = document.getElementById('es-steps');
+              if (ta) ta.value = ta.value.trim() ? `${ta.value.trim()}\n${txt}` : txt;
+            }
+            btn.classList.add('selected');
+            showToast('Đã nhúng rule vào chiến lược!');
+          });
+        });
+      }
+
+      function openCoBuildStrategyModal() {
+        const collected = getCollectedLessonRules();
+        const nextCode = getNextStrategyCode();
+        const biasRules = collected.filter(r => r.pillar === 'bias').map(r => r.text);
+        const riskRules = collected.filter(r => r.pillar === 'risk').map(r => r.text);
+        const uniqueLessons = [...new Set(collected.map(r => r.lessonTitle))];
+
+        openModal(`
+          <form id="f-cobuild-strat" class="space-y-3.5 max-h-[84vh] overflow-y-auto pr-1">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold">🧪 Xưởng Đồng Thiết Kế Chiến Lược Từ Bài Học</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Chọn các rule bạn đã rút ra từ ${uniqueLessons.length} bài học để chốt thành chiến lược mới hoặc ghép thêm vào chiến lược có sẵn.</p>
+              </div>
+              <button type="button" onclick="window.__closeModal()" class="btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer shrink-0">Đóng</button>
+            </div>
+
+            <div class="soft-box rounded-xl p-3 space-y-2">
+              <div class="text-xs font-bold">1. Bạn muốn làm gì với các Rule này?</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label class="choice-btn rounded-xl p-2.5 flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                  <input type="radio" name="cbMode" value="new" checked class="accent-[var(--primary)]" />
+                  <span>✨ Tạo chiến lược mới (${esc(nextCode)})</span>
+                </label>
+                <label class="choice-btn rounded-xl p-2.5 flex items-center gap-2 cursor-pointer text-xs font-semibold">
+                  <input type="radio" name="cbMode" value="append" class="accent-[var(--primary)]" />
+                  <span>🔧 Thêm thắt rule vào chiến lược đang có</span>
+                </label>
+              </div>
+              <div id="cb-append-wrap" class="hidden pt-1">
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Chọn chiến lược cần thêm rule:</label>
+                <select name="targetStratId" class="input-clean mt-1">${state.strategies.map(s => `<option value="${esc(s.id)}">${esc(s.code)} — ${esc(s.name)}</option>`).join('')}</select>
+              </div>
+            </div>
+
+            <div class="soft-box rounded-xl p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-bold">2. Chọn các Rule bạn đã rút ra từ bài học (${collected.length} rule)</div>
+              </div>
+              ${collected.length ? `
+                <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                  ${collected.map((r, i) => {
+                    const pil = RULE_PILLARS[r.pillar] || RULE_PILLARS.setup;
+                    return `
+                      <label class="card rounded-lg p-2 flex items-start gap-2 cursor-pointer text-xs">
+                        <input type="checkbox" name="cbRuleIdx" value="${i}" checked class="mt-0.5 w-4 h-4 accent-[var(--primary)] shrink-0" />
+                        <div class="min-w-0">
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded mr-1" style="background-color: color-mix(in srgb, ${pil.color} 15%, transparent); color: ${pil.color};">${pil.icon} ${pil.label}</span>
+                          <span>${esc(r.text)}</span>
+                          <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">Từ bài: ${esc(r.lessonTitle)}</div>
+                        </div>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="text-xs text-[var(--muted-foreground)] py-1">Chưa có rule nào từ bài học — bạn vẫn có thể tự viết rule thêm ngay bên dưới, hoặc mở bài học trả lời 2–3 câu hỏi để hệ thống tự gom vào đây!</div>
+              `}
+            </div>
+
+            <div id="cb-new-fields" class="space-y-2.5">
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Mã</label>
+                  <input name="code" type="text" class="input-clean uppercase font-mono" value="${esc(nextCode)}" maxlength="8" />
+                </div>
+                <div class="col-span-2">
+                  <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Tên chiến lược mới</label>
+                  <input name="name" type="text" class="input-clean" placeholder="VD: Hệ Thống Riêng Của Tôi (Sweep + Order Flow)..." maxlength="95" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Thị trường &amp; Mục tiêu RR</label>
+                  <input name="target" type="text" class="input-clean" value="Mục tiêu: 2.5R – 4R · Crypto &amp; XAUUSD · Intraday" maxlength="110" />
+                </div>
+                <div>
+                  <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Biểu đồ minh họa</label>
+                  <select name="chartType" class="input-clean">${STRAT_CHART_OPTS.map(([k, lbl]) => `<option value="${k}">${lbl}</option>`).join('')}</select>
+                </div>
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Khi nào dùng (Bối cảnh)</label>
+                <input name="when" type="text" class="input-clean" value="${esc(biasRules[0] || '')}" placeholder="Tự động gợi ý từ câu trả lời Bối cảnh hoặc tự gõ..." maxlength="220" />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">Khi nào bỏ kèo / cắt lỗ</label>
+                <input name="invalidation" type="text" class="input-clean" value="${esc(riskRules[0] || 'Bỏ kèo nếu R:R < 2R hoặc chạm giới hạn Max Risk 2R/ngày.')}" maxlength="220" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] font-semibold text-[var(--muted-foreground)]">3. Viết thêm thắt Rule bổ sung tùy ý (mỗi dòng 1 rule — không cố định)</label>
+              <textarea name="extraRules" rows="3" class="input-clean text-xs sm:text-sm" placeholder="VD: Chỉ vào khi XAUUSD / BTC trùng phiên Mỹ 19:30–22:30 VN&#10;Dời SL về BE ngay khi đạt +1.5R..."></textarea>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="window.__closeModal()" class="btn-secondary text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">Đóng</button>
+              <button type="submit" class="btn-primary text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">✨ Chốt &amp; Lưu Chiến Lược (+40 💧)</button>
+            </div>
+          </form>
+        `);
+
+        // Toggle new vs append sections cleanly
+        document.querySelectorAll('input[name="cbMode"]').forEach(radio => {
+          radio.addEventListener('change', () => {
+            const isAppend = radio.value === 'append' && radio.checked;
+            const aw = document.getElementById('cb-append-wrap');
+            const nf = document.getElementById('cb-new-fields');
+            if (aw) aw.classList.toggle('hidden', !isAppend);
+            if (nf) nf.classList.toggle('hidden', isAppend);
+          });
+        });
       }
 
       // =========================================================================
@@ -5492,6 +6551,72 @@
           if (l && ta) { l.userNote = ta.value.trim(); saveState(); showToast('Đã lưu ghi chú bài học!'); }
         });
 
+        // Interactive Lesson Coaching Q&A -> Extract Custom Rules
+        document.querySelectorAll('[data-ref-chip]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pi = btn.dataset.refChip;
+            const inp = document.getElementById(`ref-q-${pi}`);
+            if (inp) {
+              inp.value = btn.dataset.chipText || '';
+              document.querySelectorAll(`[data-ref-chip="${pi}"]`).forEach(el => el.classList.toggle('selected', el === btn));
+            }
+          });
+        });
+        const btnRefDefault = document.getElementById('btn-ref-use-default');
+        if (btnRefDefault) btnRefDefault.addEventListener('click', () => {
+          const inp = document.getElementById('ref-custom-rule');
+          if (inp) { inp.value = btnRefDefault.dataset.defaultRule || ''; inp.focus(); }
+        });
+        const btnSaveRef = document.getElementById('btn-save-reflection');
+        if (btnSaveRef) btnSaveRef.addEventListener('click', () => {
+          const lid = btnSaveRef.dataset.refLesson;
+          const l = state.lessons.find(x => x.id === lid);
+          if (!l) return;
+          const answers = [];
+          for (let i = 0; i < 3; i++) {
+            const el = document.getElementById(`ref-q-${i}`);
+            if (el) {
+              answers.push({
+                qId: `q${i + 1}`,
+                pillar: el.dataset.refPillar || 'setup',
+                prompt: el.dataset.refPrompt || '',
+                answer: el.value.trim()
+              });
+            }
+          }
+          const customRuleEl = document.getElementById('ref-custom-rule');
+          const customRule = customRuleEl ? customRuleEl.value.trim() : '';
+          const filledCount = answers.filter(a => a.answer).length + (customRule ? 1 : 0);
+          if (filledCount === 0) {
+            showToast('Hãy chọn ít nhất 1 gợi ý hoặc viết 1 rule riêng trước khi lưu nhé!', 'warning');
+            return;
+          }
+          if (!state.lessonReflections || typeof state.lessonReflections !== 'object') state.lessonReflections = {};
+          const isFirst = !state.lessonReflections[lid];
+          state.lessonReflections[lid] = {
+            lessonId: lid,
+            lessonTitle: l.title,
+            track: l.track,
+            module: l.module,
+            updatedAt: todayKey(),
+            answers,
+            customRule
+          };
+          const totalRefs = Object.keys(state.lessonReflections).length;
+          if (isFirst) {
+            awardXp(15, `Đã rút ${filledCount} rule từ bài "${l.title}"`, 2);
+          } else {
+            saveState();
+            showToast(`Đã cập nhật ${filledCount} rule từ bài "${l.title}"!`);
+          }
+          if (totalRefs >= 2 && isFirst) {
+            setTimeout(() => showToast(`💡 Bạn đã tích đủ ${totalRefs} bài rút Rule! Mở Xưởng Chiến Lược để chốt hệ thống mới nhé!`), 1200);
+          }
+          render();
+        });
+        const btnReaderCoBuild = document.getElementById('btn-reader-cobuild');
+        if (btnReaderCoBuild) btnReaderCoBuild.addEventListener('click', openCoBuildStrategyModal);
+
         document.querySelectorAll('[data-learn-sub]').forEach(b => b.addEventListener('click', () => { learnSubTab = b.dataset.learnSub; readingLessonId = null; render(); }));
         document.querySelectorAll('[data-lfilter]').forEach(b => b.addEventListener('click', () => { lessonStatusFilter = b.dataset.lfilter; render(); }));
         const lSearch = document.getElementById('lesson-search-in');
@@ -5510,9 +6635,36 @@
         }));
         const btnNewL = document.getElementById('btn-new-lesson'), btnNewS = document.getElementById('btn-new-strat');
         if (btnNewL) btnNewL.addEventListener('click', openAddLessonModal);
-        if (btnNewS) btnNewS.addEventListener('click', openAddStrategyModal);
+        if (btnNewS) btnNewS.addEventListener('click', () => openEditStrategyModal(null));
+        const btnOpenCoB = document.getElementById('btn-open-cobuilder'), btnLabCoB = document.getElementById('btn-lab-cobuild');
+        if (btnOpenCoB) btnOpenCoB.addEventListener('click', openCoBuildStrategyModal);
+        if (btnLabCoB) btnLabCoB.addEventListener('click', openCoBuildStrategyModal);
+        const btnLabGoL = document.getElementById('btn-lab-go-lessons');
+        if (btnLabGoL) btnLabGoL.addEventListener('click', () => { learnSubTab = 'lessons'; readingLessonId = null; render(); });
 
-        // TAB 2 (GARDEN), TAB 3 (TRADINGVIEW) & TAB 5 (STATS)
+        document.querySelectorAll('[data-edit-strat]').forEach(b => b.addEventListener('click', () => openEditStrategyModal(b.dataset.editStrat)));
+        document.querySelectorAll('[data-bt-strat]').forEach(b => b.addEventListener('click', () => {
+          draftBt.strategyId = b.dataset.btStrat;
+          statsSubTab = 'backtest';
+          switchTab('stats', true);
+          showToast(`Đã chọn chiến lược ${b.dataset.btStrat} để Backtest ngay!`);
+        }));
+        document.querySelectorAll('[data-del-strat]').forEach(b => b.addEventListener('click', () => {
+          const sid = b.dataset.delStrat;
+          const s = state.strategies.find(x => x.id === sid);
+          if (!s || !s.isCustom) return;
+          if (!confirm(`Xóa chiến lược tự tạo "${s.code} — ${s.name}"?`)) return;
+          state.strategies = state.strategies.filter(x => x.id !== sid);
+          if (draftBt.strategyId === sid && state.strategies[0]) draftBt.strategyId = state.strategies[0].id;
+          if (draftJr.strategyId === sid && state.strategies[0]) draftJr.strategyId = state.strategies[0].id;
+          saveState(); render(); showToast(`Đã xóa chiến lược ${s.code}.`);
+        }));
+
+        // TAB 2 (GARDEN — MASTER ORCHARD & 40-RANK PATH), TAB 3 (ECON) & TAB 5 (STATS)
+        document.querySelectorAll('[data-garden-view]').forEach(b => b.addEventListener('click', () => {
+          GardenStage.setViewMode(b.dataset.gardenView);
+          render();
+        }));
         const btnGardenWater = document.getElementById('btn-garden-water');
         if (btnGardenWater) btnGardenWater.addEventListener('click', () => waterCurrentTree(false));
         const btnGardenWaterAll = document.getElementById('btn-garden-water-all');
@@ -5520,7 +6672,7 @@
         const btnGardenWave = document.getElementById('btn-garden-wave');
         if (btnGardenWave) btnGardenWave.addEventListener('click', () => {
           GardenStage.triggerWave();
-          showToast(`${getFloraCharById(state.selectedCharId).name}: "Hôm nay kỷ luật tuyệt đối nhé!"`);
+          showToast(GardenStage.getViewMode() === 'panorama' ? 'Cả đội 4 nhân vật đang vẫy tay cổ vũ bạn giữ kỷ luật!' : `${getFloraCharById(state.selectedCharId).name}: "Hôm nay kỷ luật tuyệt đối nhé!"`);
         });
         document.querySelectorAll('[data-pick-char]').forEach(b => b.addEventListener('click', () => {
           const id = b.dataset.pickChar;
@@ -5529,7 +6681,7 @@
           saveState();
           document.querySelectorAll('[data-pick-char]').forEach(el => el.classList.toggle('selected', el.dataset.pickChar === id));
           GardenStage.triggerWave();
-          showToast(`Đã đổi nhân vật: ${getFloraCharById(id).name}!`);
+          showToast(`Đã đổi nhân vật chính: ${getFloraCharById(id).name}!`);
         }));
         document.querySelectorAll('[data-zone-filter]').forEach(b => b.addEventListener('click', () => {
           gardenZoneFilter = b.dataset.zoneFilter;
@@ -5593,12 +6745,79 @@
             rule: String(fd.get('rule')).trim(), userNote: ''
           });
           awardXp(20, 'Đã thêm bài học mới'); closeModal(); render();
-        } else if (e.target.id === 'f-new-strat') {
+        } else if (e.target.id === 'f-edit-strat') {
           e.preventDefault(); const fd = new FormData(e.target);
-          const code = String(fd.get('code') || 'S7').trim().toUpperCase();
+          const editId = e.target.dataset.editId;
           const steps = String(fd.get('steps') || '').split('\n').map(s => s.trim()).filter(Boolean);
-          state.strategies.push({ id: code, code, name: String(fd.get('name')).trim(), chartType: 'bos_msb', when: String(fd.get('when')).trim(), target: 'Mục tiêu: 2R+ · Intraday', steps: steps.length ? steps : ['Đợi tín hiệu xác nhận'], invalidation: String(fd.get('invalidation')).trim() });
-          awardXp(30, `Đã thêm chiến lược ${code}`); closeModal(); render();
+          if (!steps.length) { showToast('Cần có ít nhất 1 rule vào lệnh!', 'warning'); return; }
+          if (editId) {
+            const target = state.strategies.find(s => s.id === editId);
+            if (target) {
+              target.name = String(fd.get('name') || target.name).trim();
+              target.target = String(fd.get('target') || target.target).trim();
+              target.chartType = String(fd.get('chartType') || target.chartType || 'bos_msb');
+              target.when = String(fd.get('when') || target.when).trim();
+              target.steps = steps;
+              target.invalidation = String(fd.get('invalidation') || target.invalidation).trim();
+              saveState(); closeModal(); render();
+              showToast(`Đã cập nhật Rule cho chiến lược ${target.code}!`);
+            }
+          } else {
+            const rawCode = String(fd.get('code') || getNextStrategyCode()).trim().toUpperCase();
+            const uniqueId = state.strategies.some(s => s.id === rawCode) ? `${rawCode}-${Date.now().toString().slice(-3)}` : rawCode;
+            state.strategies.push({
+              id: uniqueId, code: rawCode, isCustom: true,
+              name: String(fd.get('name')).trim(),
+              chartType: String(fd.get('chartType') || 'bos_msb'),
+              when: String(fd.get('when')).trim(),
+              target: String(fd.get('target') || 'Mục tiêu: 2.5R+ · Intraday').trim(),
+              steps,
+              invalidation: String(fd.get('invalidation')).trim()
+            });
+            readingLessonId = null; learnSubTab = 'strategies';
+            awardXp(30, `Đã tạo chiến lược mới ${rawCode}`); closeModal(); render();
+          }
+        } else if (e.target.id === 'f-cobuild-strat') {
+          e.preventDefault(); const fd = new FormData(e.target);
+          const cbMode = String(fd.get('cbMode') || 'new');
+          const collected = getCollectedLessonRules();
+          const pickedIndices = fd.getAll('cbRuleIdx').map(Number);
+          const pickedItems = pickedIndices.map(i => collected[i]).filter(Boolean);
+          const extraRules = String(fd.get('extraRules') || '').split('\n').map(s => s.trim()).filter(Boolean);
+          const sourceLessons = [...new Set(pickedItems.map(r => r.lessonTitle))];
+
+          if (cbMode === 'append') {
+            const tid = String(fd.get('targetStratId') || '');
+            const strat = state.strategies.find(s => s.id === tid);
+            if (!strat) return;
+            const toAdd = [...pickedItems.map(r => r.text), ...extraRules].filter(Boolean);
+            if (!toAdd.length) { showToast('Hãy chọn ít nhất 1 rule hoặc viết thêm rule bổ sung!', 'warning'); return; }
+            const existingSet = new Set((strat.steps || []).map(x => x.trim()));
+            let added = 0;
+            toAdd.forEach(txt => { if (!existingSet.has(txt)) { strat.steps.push(txt); existingSet.add(txt); added++; } });
+            strat.sourceLessons = [...new Set([...(strat.sourceLessons || []), ...sourceLessons])];
+            readingLessonId = null; learnSubTab = 'strategies';
+            awardXp(20, `Đã thêm ${added} rule mới vào ${strat.code}`); closeModal(); render();
+          } else {
+            const rawCode = String(fd.get('code') || getNextStrategyCode()).trim().toUpperCase();
+            const name = String(fd.get('name') || '').trim() || `Chiến Lược Tự Thiết Kế ${rawCode}`;
+            const steps = [...new Set([...pickedItems.filter(r => r.pillar !== 'risk').map(r => r.text), ...extraRules])];
+            if (!steps.length) { showToast('Hãy chọn ít nhất 1 rule từ bài học hoặc viết rule bổ sung!', 'warning'); return; }
+            const uniqueId = state.strategies.some(s => s.id === rawCode) ? `${rawCode}-${Date.now().toString().slice(-3)}` : rawCode;
+            const when = String(fd.get('when') || '').trim() || (pickedItems.find(r => r.pillar === 'bias')?.text) || 'Áp dụng khi đúng cấu trúc & bối cảnh phiên giao dịch đã lọc.';
+            const invalidation = String(fd.get('invalidation') || '').trim() || (pickedItems.find(r => r.pillar === 'risk')?.text) || 'Bỏ kèo nếu R:R < 2R hoặc chạm giới hạn Max Risk 2R/ngày.';
+            state.strategies.push({
+              id: uniqueId, code: rawCode, isCustom: true, sourceLessons,
+              name,
+              chartType: String(fd.get('chartType') || 'bos_msb'),
+              when,
+              target: String(fd.get('target') || 'Mục tiêu: 2.5R – 4R · Crypto & XAUUSD · Intraday').trim(),
+              steps,
+              invalidation
+            });
+            readingLessonId = null; learnSubTab = 'strategies';
+            awardXp(40, `Đã đồng thiết kế chiến lược mới ${rawCode}!`, 4); closeModal(); render();
+          }
         } else if (e.target.id === 'f-new-econ') {
           e.preventDefault(); const fd = new FormData(e.target);
           const ev = {
