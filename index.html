@@ -257,7 +257,7 @@
     <nav class="card rounded-xl p-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5" role="tablist">
       <button class="tab-pill active text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="daily" role="tab">Journal 7 Bước</button>
       <button id="nav-garden-btn" class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="garden" role="tab">🌱 Khu Vườn (0/40)</button>
-      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="econ" role="tab">📅 Lịch Kinh Tế</button>
+      <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="econ" role="tab">📅 Vĩ Mô &amp; Tin Crypto</button>
       <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer" data-tab="learn" role="tab">Bài Học &amp; TA</button>
       <button class="tab-pill text-xs sm:text-sm py-2.5 px-2 text-center cursor-pointer col-span-2 sm:col-span-1" data-tab="stats" role="tab">Sổ Backtest</button>
     </nav>
@@ -3697,9 +3697,13 @@
 
       let draftBt = { asset: 'BTC', tradeDate: '', strategyId: 'S4', entry: '', sl: '', exit: '', note: '' };
       let draftJr = { asset: 'BTC', strategyId: 'S4', entry: '', sl: '', exit: '', review: '' };
+      let econSubTab = 'calendar'; // 'calendar' (ForexFactory) | 'crypto_news' (Crypto News uy tín)
       let econImpactFilter = 'ALL'; // 'ALL' | 'HIGH' | 'MED'
       let econAssetFilter = 'ALL';  // 'ALL' | 'CRYPTO' | 'XAUUSD'
       let expandedEconId = 'ec-fomc-min-dec30';
+      let cryptoNewsSourceFilter = 'ALL';
+      let cryptoNewsTopicFilter = 'ALL';
+      let cryptoNewsState = { loading: false, items: [], fetchedAt: 0, liveSourcesOk: 0, usedFallback: false };
 
       function getTodayJournal() {
         const k = todayKey();
@@ -5182,7 +5186,365 @@
         return merged.sort((a, b) => (`${a.date} ${a.timeVn}`).localeCompare(`${b.date} ${b.timeVn}`));
       }
 
+      const CRYPTO_NEWS_SOURCES = [
+        {
+          id: 'coindesk', name: 'CoinDesk', tier: 'Tier 1 · Vĩ mô & Tổ chức',
+          badgeColor: '#0ea5e9', url: 'https://www.coindesk.com/',
+          rss: 'https://www.coindesk.com/arc/outboundfeeds/rss/',
+          strength: 'Được ví như "Wall Street Journal của Crypto" (từ 2013). Uy tín số 1 về Fed/vĩ mô Mỹ, SEC, quỹ lớn & breaking news BTC/ETH.',
+          whenToCheck: 'Đọc đầu ngày & khi có tin Fed/SEC/ETF lớn.'
+        },
+        {
+          id: 'theblock', name: 'The Block', tier: 'Tier 1 · Nghiên cứu & Data',
+          badgeColor: '#8b5cf6', url: 'https://www.theblock.co/',
+          rss: 'https://www.theblock.co/rss.xml',
+          strength: 'Báo chí điều tra cực nhanh, ít giật tít. Chuyên sâu dòng tiền Spot ETF, báo cáo sàn giao dịch, pháp lý toàn cầu & dữ liệu on-chain.',
+          whenToCheck: 'Kiểm chứng tin đồn lớn & theo dõi dòng tiền tổ chức.'
+        },
+        {
+          id: 'cointelegraph', name: 'Cointelegraph', tier: 'Tier 1 · Breaking 24/7',
+          badgeColor: '#f59e0b', url: 'https://cointelegraph.com/',
+          rss: 'https://cointelegraph.com/rss',
+          strength: 'Phủ tin 24/7 nhanh và rộng nhất thị trường: BTC, ETH, Altcoin, DeFi, dòng tiền ETF Mỹ & phân tích biến động giá hằng giờ.',
+          whenToCheck: 'Lướt nhanh biến động trong phiên Âu / Mỹ.'
+        },
+        {
+          id: 'blockworks', name: 'Blockworks', tier: 'Tier 1 · Macro × Wall Street',
+          badgeColor: '#10b981', url: 'https://blockworks.co/',
+          rss: 'https://blockworks.co/feed',
+          strength: 'Mạnh nhất về mối liên hệ giữa vĩ mô Mỹ (lãi suất Fed, DXY, trái phiếu), dòng vốn Wall Street và thanh khoản thị trường Crypto.',
+          whenToCheck: 'Đọc cùng ngày có FOMC, CPI, NFP, PCE.'
+        },
+        {
+          id: 'decrypt', name: 'Decrypt', tier: 'Tier 1 · Tiếng Anh Dễ Đọc',
+          badgeColor: '#ec4899', url: 'https://decrypt.co/',
+          rss: 'https://decrypt.co/feed',
+          strength: 'Tin khách quan, giải thích dễ hiểu bằng tiếng Anh tự nhiên (plain English) — cực hợp để vừa nắm tin BTC/AI/Web3 vừa học từ vựng.',
+          whenToCheck: 'Đọc hằng ngày để luyện tiếng Anh tài chính + cập nhật trend.'
+        },
+        {
+          id: 'dlnews', name: 'DL News', tier: 'Tier 1 · Điều Tra DeFi & Hack',
+          badgeColor: '#ef4444', url: 'https://www.dlnews.com/',
+          rss: 'https://www.dlnews.com/arc/outboundfeeds/rss/',
+          strength: 'Đội ngũ cựu phóng viên Bloomberg/Reuters/FT. Xuất sắc trong việc bóc tách các vụ hack/exploit, thanh khoản DeFi & pháp lý EU/Mỹ.',
+          whenToCheck: 'Khi nghe tin sàn/giao thức bị lỗi, hack hoặc sự cố stablecoin.'
+        },
+        {
+          id: 'cryptoslate', name: 'CryptoSlate', tier: 'Tier 2 · Tin Nhanh & On-Chain',
+          badgeColor: '#06b6d4', url: 'https://cryptoslate.com/',
+          rss: 'https://cryptoslate.com/feed/',
+          strength: 'Độc lập từ 2017, tóm tắt gọn gàng tin nóng kèm dữ liệu on-chain (Glassnode/ETF) và góc nhìn dòng tiền rõ ràng.',
+          whenToCheck: 'Đọc nhanh tóm tắt 5 phút trước khi vào phiên.'
+        },
+        {
+          id: 'coinglass_tree', name: 'Coinglass & Tree News', tier: 'Terminal Intraday · Real-Time',
+          badgeColor: '#f97316', url: 'https://www.coinglass.com/',
+          extraUrl: 'https://news.treeofalpha.com/',
+          extraLabel: 'Tree News ↗',
+          rss: '',
+          strength: 'Vũ khí thực chiến của Intraday Trader: Liquidation Heatmap, OI, Funding Rate, Spot ETF Flows (Coinglass) & tin nóng theo từng giây (Tree News).',
+          whenToCheck: 'Mở song song chart TradingView lúc giá giật mạnh bất ngờ!'
+        }
+      ];
+
+      const CRYPTO_NEWS_FALLBACK_HEADLINES = [
+        {
+          sourceId: 'cointelegraph', sourceName: 'Cointelegraph',
+          title: 'US spot Bitcoin ETFs extend post-Christmas recovery with renewed net inflows',
+          link: 'https://cointelegraph.com/',
+          pubDate: '2026-12-29 14:30:00',
+          desc: 'Dòng tiền vào ròng (Net Inflows) các quỹ Spot Bitcoin ETF tại Mỹ tiếp tục hồi phục sau Giáng sinh, hỗ trợ tâm lý thị trường trước thềm FOMC Minutes.'
+        },
+        {
+          sourceId: 'theblock', sourceName: 'The Block',
+          title: 'South Korea plans to ease restrictions for institutional blockchain adoption and crypto liquidity providers',
+          link: 'https://www.theblock.co/',
+          pubDate: '2026-12-29 11:00:00',
+          desc: 'Hàn Quốc nới lỏng quy định để các tổ chức tài chính tham gia blockchain và mở rộng nhà tạo lập thanh khoản nhằm giảm tập trung trên các sàn lớn.'
+        },
+        {
+          sourceId: 'coindesk', sourceName: 'CoinDesk',
+          title: 'Bitcoin and Ethereum steady after year-end geopolitical volatility as traders eye FOMC Minutes',
+          link: 'https://www.coindesk.com/',
+          pubDate: '2026-12-29 08:15:00',
+          desc: 'BTC & ETH giao dịch thận trọng khi thị trường theo dõi căng thẳng địa chính trị cuối năm và chờ Biên bản họp FOMC (02:00 VN 31/12).'
+        },
+        {
+          sourceId: 'decrypt', sourceName: 'Decrypt',
+          title: 'Bitcoin core developers prioritize post-quantum signature proposals targeted for early 2027',
+          link: 'https://decrypt.co/',
+          pubDate: '2026-12-28 19:40:00',
+          desc: 'Các lập trình viên Bitcoin đẩy mạnh đề xuất chữ ký kháng lượng tử (post-quantum signatures) sau đợt FUD đầu tháng 12, củng cố niềm tin dài hạn.'
+        },
+        {
+          sourceId: 'cryptoslate', sourceName: 'CryptoSlate',
+          title: 'US spot XRP ETFs cross $584M cumulative net inflows despite broader December redemptions',
+          link: 'https://cryptoslate.com/',
+          pubDate: '2026-12-29 06:20:00',
+          desc: 'Dòng vốn ETF altcoin ghi nhận sự phân hóa rõ rệt giữa các nhóm tài sản số trong bối cảnh thanh khoản cuối năm thu hẹp.'
+        }
+      ];
+
+      const CRYPTO_NEWS_GLOSSARY = [
+        { en: 'Spot ETF Inflows / Outflows', vi: 'Dòng tiền nạp vào / rút ra khỏi quỹ ETF giao ngay — lực mua bán thật mạnh nhất của tổ chức Mỹ.' },
+        { en: 'Liquidation Cascade', vi: 'Chuỗi thanh lý đòn bẩy dây chuyền — quét SL hàng loạt gây nến rút râu hoặc sập rất nhanh.' },
+        { en: 'Short / Long Squeeze', vi: 'Ép cháy phe Short (giá dựng cột tăng) hoặc ép cháy phe Long (giá xả mạnh).' },
+        { en: 'Regulatory Crackdown / Approval', vi: 'Siết chặt quản lý pháp lý (thường gây bán ngắn hạn) / Phê duyệt pháp lý (tích cực).' },
+        { en: 'Token Unlock / Cliff', vi: 'Lịch mở khóa lượng lớn token cho quỹ/đội ngũ — dễ tạo áp lực cung ngắn hạn với Altcoin.' },
+        { en: 'Exploit / Hack / Depeg', vi: 'Bị tấn công rút tiền / Stablecoin mất mốc $1 — tin ĐỎ khẩn cấp, phải đứng ngoài hoặc cắt rủi ro ngay.' },
+        { en: 'Buy the Rumor, Sell the News', vi: 'Giá tăng trước theo tin đồn, nhưng khi tin tốt ra chính thức lại bị chốt lời đạp xuống.' },
+        { en: 'On-Chain Accumulation', vi: 'Cá voi / tổ chức gom coin rút khỏi sàn về ví lạnh — tín hiệu giảm nguồn cung lưu thông.' }
+      ];
+
+      function classifyCryptoHeadline(title) {
+        const s = String(title || '').toLowerCase();
+        if (/hack|exploit|breach|drain|depeg|insolven|bankrupt|stolen|rug/.test(s)) return { key: 'ALERT', label: '🚨 Hack / Rủi ro', color: '#ef4444' };
+        if (/etf|fed|fomc|cpi|sec|cftc|treasury|rate|inflation|macro|blackrock|wall street|regul|law|ban|korea|eu /.test(s)) return { key: 'MACRO', label: '🏦 ETF / Vĩ mô / Pháp lý', color: '#0ea5e9' };
+        if (/bitcoin|\bbtc\b/.test(s)) return { key: 'BTC', label: '₿ Bitcoin', color: '#f59e0b' };
+        if (/ethereum|\beth\b|ether|layer 2|l2|rollup/.test(s)) return { key: 'ETH', label: 'Ξ Ethereum', color: '#8b5cf6' };
+        return { key: 'ALT', label: '🪙 Altcoin / DeFi', color: '#10b981' };
+      }
+
+      function stripHtmlText(raw) {
+        return String(raw || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+
+      function fmtRelativeTimeVi(dateStr) {
+        if (!dateStr) return 'Mới cập nhật';
+        const d = new Date(String(dateStr).replace(' ', 'T') + (String(dateStr).includes('Z') || String(dateStr).includes('+') ? '' : 'Z'));
+        if (isNaN(d.getTime())) return String(dateStr).slice(0, 16);
+        const mins = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+        if (mins < 60) return `${mins <= 1 ? 'Vừa xong' : mins + ' phút trước'}`;
+        const hrs = Math.round(mins / 60);
+        if (hrs < 48) return `${hrs} giờ trước`;
+        return `${Math.round(hrs / 24)} ngày trước`;
+      }
+
+      async function fetchLiveCryptoNews(force = false) {
+        const now = Date.now();
+        if (!force && cryptoNewsState.fetchedAt && (now - cryptoNewsState.fetchedAt) < 5 * 60 * 1000 && cryptoNewsState.items.length) {
+          return;
+        }
+        if (cryptoNewsState.loading) return;
+        cryptoNewsState.loading = true;
+        if (activeTab === 'econ' && econSubTab === 'crypto_news') render();
+
+        const rssSources = CRYPTO_NEWS_SOURCES.filter(s => s.rss).slice(0, 5); // CoinDesk, The Block, Cointelegraph, Blockworks, Decrypt
+        try {
+          const results = await Promise.allSettled(rssSources.map(async (src) => {
+            const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}`;
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 7500) : null;
+            try {
+              const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const json = await res.json();
+              if (json.status !== 'ok' || !Array.isArray(json.items)) throw new Error('RSS parse fail');
+              return json.items.slice(0, 6).map(it => ({
+                sourceId: src.id,
+                sourceName: src.name,
+                badgeColor: src.badgeColor,
+                title: stripHtmlText(it.title),
+                link: it.link || src.url,
+                pubDate: it.pubDate || '',
+                ts: Date.parse((it.pubDate || '').replace(' ', 'T') + 'Z') || 0,
+                desc: stripHtmlText(it.description || '').slice(0, 175)
+              }));
+            } finally {
+              if (timer) clearTimeout(timer);
+            }
+          }));
+
+          const merged = [];
+          let okCount = 0;
+          results.forEach(r => {
+            if (r.status === 'fulfilled' && Array.isArray(r.value) && r.value.length) {
+              okCount++;
+              merged.push(...r.value);
+            }
+          });
+
+          if (merged.length > 0) {
+            merged.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            cryptoNewsState = { loading: false, items: merged, fetchedAt: Date.now(), liveSourcesOk: okCount, usedFallback: false };
+          } else {
+            cryptoNewsState = {
+              loading: false,
+              items: CRYPTO_NEWS_FALLBACK_HEADLINES.map(h => ({ ...h, ts: Date.parse(h.pubDate.replace(' ', 'T') + 'Z') || 0 })),
+              fetchedAt: Date.now(),
+              liveSourcesOk: 0,
+              usedFallback: true
+            };
+          }
+        } catch (err) {
+          cryptoNewsState = {
+            loading: false,
+            items: CRYPTO_NEWS_FALLBACK_HEADLINES.map(h => ({ ...h, ts: Date.parse(h.pubDate.replace(' ', 'T') + 'Z') || 0 })),
+            fetchedAt: Date.now(),
+            liveSourcesOk: 0,
+            usedFallback: true
+          };
+        }
+        if (activeTab === 'econ' && econSubTab === 'crypto_news') render();
+      }
+
+      function renderCryptoNewsSubTab() {
+        const items = cryptoNewsState.items.length ? cryptoNewsState.items : CRYPTO_NEWS_FALLBACK_HEADLINES;
+        const filtered = items.filter(it => {
+          if (cryptoNewsSourceFilter !== 'ALL' && it.sourceId !== cryptoNewsSourceFilter) return false;
+          if (cryptoNewsTopicFilter !== 'ALL' && classifyCryptoHeadline(it.title).key !== cryptoNewsTopicFilter) return false;
+          return true;
+        });
+
+        return `
+          <div class="space-y-4">
+            <!-- 1. Top 8 Vetted Reputable Crypto News Websites -->
+            <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wide" style="color: var(--primary);">📰 Top 8 Nguồn Tin Crypto Uy Tín Nhất Cho Trader (Đã Chọn Lọc)</div>
+                  <h2 class="text-base sm:text-lg font-bold">Chỉ Đọc Nguồn Chất Lượng — Loại Bỏ Tin Rác &amp; FOMO</h2>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Ưu tiên các trang báo chí có kiểm chứng, chuẩn tổ chức và dữ liệu thật. Bấm <strong>Mở trang ↗</strong> để đọc trực tiếp hoặc lọc tin live bên dưới.</p>
+                </div>
+                <button id="btn-refresh-cnews" type="button" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">${cryptoNewsState.loading ? '⏳ Đang kéo tin live...' : '🔄 Cập nhật tin live'}</button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                ${CRYPTO_NEWS_SOURCES.map(src => {
+                  const isSel = cryptoNewsSourceFilter === src.id;
+                  return `
+                    <div class="soft-box rounded-xl p-3 flex flex-col justify-between gap-2" style="${isSel ? `border: 1.5px solid ${src.badgeColor};` : ''}">
+                      <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-1.5">
+                          <span class="text-sm font-bold">${esc(src.name)}</span>
+                          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md truncate" style="background-color: color-mix(in srgb, ${src.badgeColor} 16%, transparent); color: ${src.badgeColor};">${esc(src.tier)}</span>
+                        </div>
+                        <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">${esc(src.strength)}</p>
+                        <div class="text-[11px] font-medium" style="color: var(--foreground);">⏰ ${esc(src.whenToCheck)}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 pt-1 border-t border-[var(--border)] flex-wrap">
+                        <a href="${src.url}" target="_blank" rel="noopener noreferrer" class="btn-primary text-[11px] font-semibold px-2.5 py-1 rounded-lg inline-flex items-center gap-1">Mở trang ↗</a>
+                        ${src.extraUrl ? `<a href="${src.extraUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-[11px] font-semibold px-2 py-1 rounded-lg">${esc(src.extraLabel)}</a>` : ''}
+                        ${src.rss ? `<button type="button" data-cn-source="${src.id}" class="btn-secondary text-[11px] font-semibold px-2 py-1 rounded-lg cursor-pointer">${isSel ? '✓ Đang lọc' : 'Lọc tin'}</button>` : ''}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+
+            <!-- 2. Live Aggregated Crypto News Feed (RSS -> JSON) -->
+            <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold">⚡ Bảng Tin Crypto Live (CoinDesk · The Block · Cointelegraph · Blockworks · Decrypt)</h3>
+                  <p class="text-xs text-[var(--muted-foreground)]">
+                    ${cryptoNewsState.loading
+                      ? 'Đang kéo tin mới nhất từ RSS chính thức các trang uy tín...'
+                      : cryptoNewsState.liveSourcesOk > 0
+                        ? `✓ Đã đồng bộ live từ ${cryptoNewsState.liveSourcesOk} nguồn uy tín (${cryptoNewsState.items.length} bài mới nhất) · Bấm vào tiêu đề để đọc bài gốc tiếng Anh.`
+                        : 'Đang hiển thị bản tin nổi bật dự phòng — bấm 🔄 Cập nhật tin live hoặc mở trực tiếp các trang ở trên.'}
+                  </p>
+                </div>
+                <span class="text-xs font-mono px-2.5 py-1 rounded-full soft-box tabular-nums">${filtered.length} tin</span>
+              </div>
+
+              <!-- Source & Topic Filters -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-cn-source="ALL" class="choice-btn ${cryptoNewsSourceFilter === 'ALL' ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">Tất cả nguồn</button>
+                  ${CRYPTO_NEWS_SOURCES.filter(s => s.rss).slice(0, 5).map(s => `
+                    <button type="button" data-cn-source="${s.id}" class="choice-btn ${cryptoNewsSourceFilter === s.id ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">${esc(s.name)}</button>
+                  `).join('')}
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-cn-topic="ALL" class="choice-btn ${cryptoNewsTopicFilter === 'ALL' ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">Mọi chủ đề</button>
+                  <button type="button" data-cn-topic="MACRO" class="choice-btn ${cryptoNewsTopicFilter === 'MACRO' ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">🏦 ETF / Vĩ mô</button>
+                  <button type="button" data-cn-topic="BTC" class="choice-btn ${cryptoNewsTopicFilter === 'BTC' ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">₿ BTC</button>
+                  <button type="button" data-cn-topic="ETH" class="choice-btn ${cryptoNewsTopicFilter === 'ETH' ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">Ξ ETH</button>
+                  <button type="button" data-cn-topic="ALERT" class="choice-btn ${cryptoNewsTopicFilter === 'ALERT' ? 'selected' : ''} text-xs px-2.5 py-1 rounded-lg cursor-pointer">🚨 Hack / Cảnh báo</button>
+                </div>
+              </div>
+
+              <!-- Feed Cards -->
+              <div class="space-y-2">
+                ${filtered.length ? filtered.slice(0, 20).map(it => {
+                  const tag = classifyCryptoHeadline(it.title);
+                  const srcMeta = CRYPTO_NEWS_SOURCES.find(s => s.id === it.sourceId);
+                  const sc = (srcMeta && srcMeta.badgeColor) || 'var(--primary)';
+                  return `
+                    <a href="${esc(it.link)}" target="_blank" rel="noopener noreferrer" class="soft-box rounded-xl p-3.5 block hover:opacity-95 transition-opacity">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[11px] font-bold px-2 py-0.5 rounded-md" style="background-color: color-mix(in srgb, ${sc} 16%, transparent); color: ${sc};">${esc(it.sourceName)}</span>
+                          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full" style="background-color: color-mix(in srgb, ${tag.color} 14%, transparent); color: ${tag.color};">${tag.label}</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-[var(--muted-foreground)]">${esc(fmtRelativeTimeVi(it.pubDate))} · Đọc bài ↗</span>
+                      </div>
+                      <div class="text-sm font-bold leading-snug">${esc(it.title)}</div>
+                      ${it.desc ? `<p class="text-xs text-[var(--muted-foreground)] mt-1 leading-relaxed line-clamp-2">${esc(it.desc)}</p>` : ''}
+                    </a>
+                  `;
+                }).join('') : `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Không có tin nào khớp bộ lọc — bấm "Tất cả nguồn" hoặc "Mọi chủ đề" để xem đủ tin.</div>`}
+              </div>
+            </section>
+
+            <!-- 3. Intraday Crypto News Filter Guide & English Vocab -->
+            <section class="card rounded-2xl p-4 sm:p-5 space-y-4">
+              <div>
+                <h3 class="text-sm sm:text-base font-bold">🧠 Cách Lọc Tin Crypto Cho Intraday Trader (Tin Nào Đẩy Giá Thật?)</h3>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Thị trường Crypto có hàng trăm tin mỗi ngày nhưng 80% là nhiễu. Chỉ cần tập trung đúng 4 nhóm tin thật dưới đây:</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs leading-relaxed">
+                <div class="soft-box rounded-xl p-3.5 space-y-1.5" style="border-left: 3.5px solid var(--success);">
+                  <div class="font-bold text-sm" style="color: var(--success);">✓ 4 Nhóm Tin THỰC SỰ Đẩy Giá Intraday</div>
+                  <p><strong>1. Spot BTC/ETH ETF Flows:</strong> Số liệu tiền vào/ra ròng mỗi tối (phiên Mỹ) trực tiếp tạo lực mua/bán thật.</p>
+                  <p><strong>2. Hack / Exploit / Stablecoin Depeg:</strong> Gây hoảng loạn tức thì — không bắt dao rơi khi chưa rõ quy mô thiệt hại.</p>
+                  <p><strong>3. Listing / Delisting sàn lớn (Binance, Coinbase, Upbit):</strong> Tạo biến động mạnh trên Altcoin nhưng hay bị xả ngược sau 15–30 phút.</p>
+                  <p><strong>4. Pháp lý SEC / Chính phủ &amp; Vĩ mô Mỹ:</strong> Kết hợp với tab <strong>ForexFactory</strong> bên cạnh (FOMC, CPI, NFP) để không bị quét 2 đầu.</p>
+                </div>
+                <div class="soft-box rounded-xl p-3.5 space-y-1.5" style="border-left: 3.5px solid var(--error);">
+                  <div class="font-bold text-sm" style="color: var(--error);">✗ 3 Bẫy Tin Rác Khiến Trader Mất Tiền</div>
+                  <p><strong>1. "Chuyên gia dự đoán BTC lên $500k":</strong> Không có giá trị vào lệnh Intraday, chỉ kích thích FOMO.</p>
+                  <p><strong>2. Tin tốt ra sau khi giá đã bơm +15%:</strong> Rất dễ rơi vào bẫy <em>Buy the rumor, sell the news</em> (đu đỉnh thanh khoản cho cá mập).</p>
+                  <p><strong>3. Bài PR / Sponsored của coin vốn hóa nhỏ:</strong> Luôn kiểm tra chữ "Sponsored" hoặc "Press Release" trên các trang tin trước khi tin.</p>
+                </div>
+              </div>
+
+              <div class="soft-box rounded-xl p-3.5 space-y-2">
+                <div class="text-xs font-bold">🇬🇧 8 Từ Vựng Tiếng Anh Crypto News Hay Gặp Nhất</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  ${CRYPTO_NEWS_GLOSSARY.map(g => `
+                    <div class="card rounded-lg p-2.5">
+                      <div class="font-mono font-bold text-[11px]" style="color: var(--primary);">${esc(g.en)}</div>
+                      <div class="text-[var(--muted-foreground)] mt-0.5 leading-relaxed">${esc(g.vi)}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
       function renderEconCalendarTab() {
+        const subBar = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="card rounded-xl p-1 inline-flex gap-1">
+              <button type="button" data-econ-sub="calendar" class="tab-pill ${econSubTab === 'calendar' ? 'active' : ''} text-xs sm:text-sm px-3.5 py-2 cursor-pointer">📅 ForexFactory (Lịch Kinh Tế)</button>
+              <button type="button" data-econ-sub="crypto_news" class="tab-pill ${econSubTab === 'crypto_news' ? 'active' : ''} text-xs sm:text-sm px-3.5 py-2 cursor-pointer">📰 Crypto News (${CRYPTO_NEWS_SOURCES.length} Nguồn Uy Tín)</button>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">
+              ${econSubTab === 'calendar' ? 'Tin Vĩ Mô Mỹ (USD) → Crypto &amp; XAUUSD' : 'Tin Crypto Trực Tiếp · CoinDesk · The Block · Cointelegraph'}
+            </div>
+          </div>
+        `;
+
+        if (econSubTab === 'crypto_news') {
+          return `<div class="space-y-4">${subBar}${renderCryptoNewsSubTab()}</div>`;
+        }
+
         const today = todayKey();
         const allEvents = getAllEconEvents();
         const filtered = allEvents.filter(ev => {
@@ -5195,6 +5557,7 @@
 
         return `
           <div class="space-y-4">
+            ${subBar}
             <!-- Header & Macro Snapshot -->
             <section class="card rounded-2xl p-4 sm:p-5 space-y-3.5">
               <div class="flex flex-wrap items-start justify-between gap-3">
@@ -5205,6 +5568,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button id="btn-add-econ" type="button" class="btn-primary text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer">+ Thêm tin</button>
+                  <button type="button" data-econ-sub="crypto_news" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer">📰 Crypto News →</button>
                   <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl inline-flex items-center gap-1">ForexFactory gốc ↗</a>
                 </div>
               </div>
@@ -6298,6 +6662,29 @@
       }
 
       function bindEconEvents() {
+        document.querySelectorAll('[data-econ-sub]').forEach(b => b.addEventListener('click', () => {
+          econSubTab = b.dataset.econSub;
+          render();
+          if (econSubTab === 'crypto_news') fetchLiveCryptoNews(false);
+        }));
+        document.querySelectorAll('[data-cn-source]').forEach(b => b.addEventListener('click', () => {
+          const val = b.dataset.cnSource;
+          cryptoNewsSourceFilter = (cryptoNewsSourceFilter === val && val !== 'ALL') ? 'ALL' : val;
+          render();
+        }));
+        document.querySelectorAll('[data-cn-topic]').forEach(b => b.addEventListener('click', () => {
+          cryptoNewsTopicFilter = b.dataset.cnTopic;
+          render();
+        }));
+        const btnRefreshCn = document.getElementById('btn-refresh-cnews');
+        if (btnRefreshCn) btnRefreshCn.addEventListener('click', () => {
+          showToast('Đang kéo tin Crypto live từ các nguồn uy tín...');
+          fetchLiveCryptoNews(true);
+        });
+        if (econSubTab === 'crypto_news' && !cryptoNewsState.fetchedAt && !cryptoNewsState.loading) {
+          fetchLiveCryptoNews(false);
+        }
+
         document.querySelectorAll('[data-econ-imp]').forEach(b => b.addEventListener('click', () => {
           econImpactFilter = b.dataset.econImp; render();
         }));
